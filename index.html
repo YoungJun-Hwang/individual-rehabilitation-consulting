@@ -1,0 +1,1501 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 보안: 이 페이지는 어떤 외부 서버와도 통신할 수 없도록 막아 둡니다 (입력값 외부 전송 차단) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>채무조정 상담 체크리스트</title>
+<style>
+:root{
+  --navy:#1f3a5f; --navy2:#2d5286; --bg:#f3f5f8; --card:#fff; --line:#d5dbe3; --text:#1b1f24; --sub:#5b6573;
+  --red:#c62828; --redbg:#fdecea; --blue:#1c5fae; --bluebg:#e9f2fc; --green:#2e7d32; --greenbg:#e8f5e9;
+}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.55;word-break:keep-all}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+
+/* 상단 고정 바 */
+#top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;max-width:980px;margin:0 auto}
+.bar h1{font-size:1.05rem;margin:0;flex:1 1 auto;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:4px 12px;font-size:.85rem;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff}
+.pill.urgent{background:var(--red);border-color:var(--red);font-weight:bold;animation:blink 1.2s step-start infinite}
+@keyframes blink{50%{opacity:.6}}
+.pill.warn{background:#fff;color:var(--red);border-color:#fff;font-weight:bold}
+.pill.old{background:#ffd54f;color:#000;border-color:#ffd54f;font-weight:bold}
+.pill.hide{display:none}
+.progress{height:6px;background:rgba(255,255,255,.2)}
+.progress>div{height:100%;background:#7fd3ff;transition:width .2s}
+#saved{font-size:.8rem;opacity:.85}
+
+/* STEP 탭 */
+#steps{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;max-width:980px;margin:0 auto;scrollbar-width:thin}
+#steps button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;font-size:.85rem;color:var(--sub)}
+#steps button.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:bold}
+#steps button.done{border-color:var(--navy2);color:var(--navy2)}
+#steps button.hasw{box-shadow:inset 0 -3px 0 var(--red)}
+#steps button[disabled]{opacity:.4;cursor:not-allowed}
+
+main{max-width:980px;margin:0 auto;padding:0 16px 120px}
+.step{display:none}
+.step.on{display:block}
+.stephead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.stephead h2{margin:0;font-size:1.4rem;color:var(--navy)}
+.stepsub{color:var(--sub);font-size:.9rem;margin:-8px 0 14px}
+
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.q.hidden{display:none}
+.qhead{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
+.qlabel{font-weight:bold;font-size:1.05rem}
+.qlabel small{font-weight:normal;color:var(--sub);font-size:.85rem}
+.req{color:var(--red)}
+.help{flex:0 0 auto;border:1px solid var(--blue);color:var(--blue);background:var(--bluebg);border-radius:999px;padding:3px 12px;font-size:.85rem;white-space:nowrap}
+.help:hover{background:#d6e7fb}
+.qbody{margin-top:10px}
+
+/* 선택지 */
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative;display:inline-flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:9px 16px;background:#fff;cursor:pointer;user-select:none;min-height:48px}
+.opt input{width:22px;height:22px;margin:0;accent-color:var(--navy)}
+.opt:has(input:checked){border-color:var(--navy);background:#eaf0f8;font-weight:bold}
+.chk{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:1.05rem}
+.chk input{width:28px;height:28px;accent-color:var(--navy);flex:0 0 auto}
+
+input[type=text],input[type=tel],input[type=number],input[type=date],select,textarea{width:100%;max-width:520px;border:2px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;min-height:48px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--navy2);box-shadow:0 0 0 3px rgba(45,82,134,.15)}
+textarea{min-height:96px;max-width:100%}
+.unit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.unit input{max-width:260px}
+.hint{color:var(--blue);font-size:.9rem;margin-top:4px;min-height:0}
+.hint:empty{display:none}
+
+/* 경고·안내 */
+.notes:empty{display:none}
+.notes{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.note{border-radius:10px;padding:10px 14px;font-size:.95rem}
+.note.danger{background:var(--redbg);border:2px solid var(--red);color:#8e1a1a;font-weight:bold}
+.note.caution{background:var(--redbg);border:1px dashed var(--red);color:#8e1a1a}
+.note.urgent{background:var(--red);color:#fff;font-weight:bold}
+.note.info{background:var(--bluebg);border:1px solid #b9d3f0;color:#123f73}
+.note.ok{background:var(--greenbg);border:1px solid #b5dbb8;color:#1d5a20}
+
+/* 계산 박스 */
+.calc{background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.calc table{border-collapse:collapse;width:100%}
+.calc td{padding:4px 6px;border-bottom:1px solid #e6eaf0}
+.calc td:last-child{text-align:right;font-weight:bold;white-space:nowrap}
+.calc tr:last-child td{border-bottom:none}
+
+/* 채권자 */
+.cred{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:#fbfcfe}
+.credgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+.credgrid label{font-size:.8rem;color:var(--sub);display:block}
+.credgrid input,.credgrid select{max-width:none}
+.credrow2{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:8px}
+.credrow2 .chk{font-size:.95rem}
+.credrow2 .chk input{width:22px;height:22px}
+.badge{display:inline-block;border-radius:6px;padding:2px 8px;font-size:.8rem;font-weight:bold}
+.badge.y{background:var(--greenbg);color:var(--green)}
+.badge.n{background:var(--redbg);color:var(--red)}
+.badge.u{background:#fff4d6;color:#8a5a00}
+.del{margin-left:auto;border:1px solid var(--red);color:var(--red);background:#fff;border-radius:8px;padding:4px 12px}
+.add{border:2px dashed var(--navy2);color:var(--navy2);background:#fff;border-radius:12px;padding:10px 18px;font-weight:bold}
+
+/* 하단 이동 */
+.nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);z-index:15}
+.nav .in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;gap:10px}
+.nav button{flex:1;border-radius:12px;padding:14px;font-size:1.05rem;font-weight:bold;border:2px solid var(--navy);background:#fff;color:var(--navy)}
+.nav button.next{background:var(--navy);color:#fff}
+.nav button[disabled]{opacity:.35;cursor:not-allowed}
+
+/* 팝업 */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal.on{display:flex}
+#modal .box{background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:22px 24px;font-size:1.2rem;line-height:1.75}
+#modal h3{margin:0 0 10px;color:var(--navy);font-size:1.3rem}
+#modal ul{padding-left:1.2em;margin:.4em 0}
+#modal li{margin:.35em 0}
+#modal .close{display:block;margin:18px 0 0 auto;border:none;background:var(--navy);color:#fff;border-radius:10px;padding:10px 26px;font-size:1rem}
+.faq-q{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#f7f9fc;border-radius:10px;padding:10px 14px;margin:6px 0;font-size:1.05rem}
+.faq-a{display:none;padding:8px 14px 12px;border-left:4px solid var(--blue);margin:0 0 8px}
+.faq-a.on{display:block}
+
+#restore{display:none;background:#fff8e1;border:2px solid #ffb300;border-radius:12px;padding:12px 16px;margin:10px 0}
+#restore.on{display:block}
+#restore button{margin:6px 6px 0 0;border-radius:8px;padding:8px 16px;border:1px solid #b57f00;background:#fff}
+#restore button.main{background:#ffb300;border-color:#ffb300;font-weight:bold}
+.lockmsg{background:var(--redbg);border:2px solid var(--red);color:#8e1a1a;border-radius:12px;padding:12px 16px;font-weight:bold;margin-bottom:12px}
+.privacy{color:var(--sub);font-size:.8rem;text-align:center;margin-top:30px}
+.doclist label{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed #e3e7ee;cursor:pointer}
+.doclist input{width:22px;height:22px;accent-color:var(--navy)}
+.doclist small{color:var(--sub)}
+
+/* 요약 1장 */
+.sheet{font-size:.92rem;line-height:1.45}
+.sheet .shead{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:6px;border-bottom:3px solid var(--navy);padding-bottom:6px;margin-bottom:8px}
+.sheet .shead h3{margin:0;color:var(--navy);font-size:1.25rem}
+.sheet .shead span{color:var(--sub);font-size:.85rem}
+.sheet h4{margin:10px 0 4px;font-size:.98rem;color:var(--navy);border-left:4px solid var(--navy);padding-left:6px}
+.sheet .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.sheet table{border-collapse:collapse;width:100%}
+.sheet td{padding:3px 5px;border-bottom:1px solid #e3e7ee;vertical-align:top}
+.sheet td:last-child{text-align:right;font-weight:bold}
+.sheet .big td{font-size:1.02rem}
+.sheet .cand{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:5px 0}
+.sheet .cand.ok{border:2px solid var(--green);background:var(--greenbg)}
+.sheet .cand.no{background:#f6f6f6;color:#555}
+.sheet .cand .st{float:right;font-weight:bold}
+.sheet .cand.ok .st{color:var(--green)}
+.sheet .cand.no .st{color:var(--red)}
+.sheet .cand ul{margin:3px 0 0;padding-left:.3em;list-style:none}
+.sheet .cand li.n{color:var(--red)}
+.sheet .wlist{margin:0;padding-left:1.2em;color:#8e1a1a}
+.sheet .docs{columns:2;column-gap:18px;margin:0;padding:0;list-style:none}
+.sheet .docs li{break-inside:avoid}
+.sheet .memo{white-space:pre-wrap;border:1px solid #e3e7ee;border-radius:6px;padding:4px 8px;margin:2px 0}
+.sheet .disc{margin-top:10px;border:2px solid var(--red);border-radius:8px;padding:6px 10px;color:#8e1a1a;font-weight:bold;font-size:.88rem}
+.printbtn{display:inline-block;margin:0 8px 10px 0;border:none;background:var(--navy);color:#fff;border-radius:12px;padding:12px 22px;font-size:1.05rem;font-weight:bold}
+#printRoot{display:none}
+.pill.save{background:#ffd54f;color:#000;border-color:#ffd54f;font-weight:bold}
+#modal .box.wide{max-width:900px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;border-radius:10px;padding:12px 20px;font-size:1rem;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.on{opacity:.95}
+.rectools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.rectools button{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:8px 14px;font-size:.95rem}
+.rectools button.main{background:var(--navy);color:#fff;font-weight:bold;padding:10px 26px}
+.rec{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:1rem;line-height:1.5}
+.rec.cur{border:2px solid var(--green)}
+.rec .rmain{flex:1;min-width:0}
+.rec .rsub{font-size:.85rem;color:var(--sub)}
+.rec .ract{display:flex;flex-direction:column;gap:4px}
+.rec .ract button{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:8px;padding:4px 12px;font-size:.85rem}
+.rec .ract button.d{border-color:var(--red);color:var(--red)}
+.cfgset{border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:6px 14px 10px}
+.cfgset legend{font-weight:bold;color:var(--navy);padding:0 6px;font-size:1rem}
+.cfgrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px dashed #e3e7ee;font-size:1rem}
+.cfgrow .unit input{max-width:180px;min-height:40px;padding:6px 10px}
+.cfgrow .cfgdef{grid-column:1/-1;color:var(--sub);font-size:.8rem}
+@media (max-width:640px){ .rec{flex-direction:column;align-items:stretch} .rec .ract{flex-direction:row} .cfgrow{grid-template-columns:1fr} }
+@media print{
+  @page{size:A4;margin:9mm}
+  html{font-size:9pt}
+  body{background:#fff}
+  body>*:not(#printRoot){display:none!important}
+  #printRoot{display:block}
+  .sheet{font-size:9pt}
+  .sheet .cand.ok{background:#fff}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (max-width:640px){
+  .sheet .cols{grid-template-columns:1fr}
+  .sheet .docs{columns:1}
+}
+@media (max-width:640px){
+  html{font-size:17px}
+  .bar h1{font-size:.95rem;flex-basis:100%}
+  .credgrid{grid-template-columns:1fr 1fr}
+  .credgrid .full{grid-column:1/-1}
+  .q{padding:14px}
+  .opt{padding:8px 12px}
+  #modal .box{font-size:1.1rem;padding:18px}
+}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div class="bar">
+    <h1>개인회생·신용회복 상담 체크리스트</h1>
+    <span id="badgeUrgent" class="pill urgent hide">🚨 긴급</span>
+    <button id="badgeWarn" class="pill warn hide" type="button">⚠ 경고 0건</button>
+    <button id="badgeCfg" class="pill" type="button" title="기준값 설정">⚙ 기준값 2026</button>
+    <button id="btnFaq" class="pill" type="button">💬 자주 묻는 질문</button>
+    <button id="btnSave" class="pill save" type="button">💾 저장</button>
+    <button id="btnRecs" class="pill" type="button">📂 상담 기록</button>
+    <button id="btnNew" class="pill" type="button">🗋 새 상담</button>
+    <span id="saved"></span>
+  </div>
+  <div class="progress"><div id="prog" style="width:0"></div></div>
+</header>
+
+<nav id="steps" aria-label="상담 단계"></nav>
+
+<main>
+  <div id="restore">
+    <div><b>이전에 입력하던 상담이 이 기기에 임시보관되어 있습니다.</b> <span id="restoreInfo"></span></div>
+    <button class="main" id="btnRestore" type="button">이어서 하기</button>
+    <button id="btnDiscard" type="button">지우고 새로 시작</button>
+  </div>
+  <div id="stepsBody"></div>
+  <p class="privacy">🔒 입력한 내용은 이 기기의 브라우저 안에만 임시보관되며, 외부 서버나 AI로 전송되지 않습니다. (이 페이지는 외부 통신이 차단되어 있습니다)<br>
+  본 프로그램의 결과는 <b>1차 참고용</b>이며, 최종 판단은 변호사가 합니다. 법원의 판단과 차이가 있을 수 있습니다.</p>
+</main>
+
+<div class="nav"><div class="in">
+  <button id="btnPrev" type="button">◀ 이전</button>
+  <button id="btnNext" class="next" type="button">다음 ▶</button>
+</div></div>
+
+<div id="modal" role="dialog" aria-modal="true"><div class="box"><div id="modalBody"></div><button class="close" type="button" id="modalClose">닫기</button></div></div>
+<div id="printRoot"></div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   1. 기준값 (매년 1월 수정)  ※ 3차 제작에서 "기준값 설정" 화면으로 수정 가능하게 됩니다.
+   금액 단위: living 은 '원', 나머지 한도는 '만원'
+   ===================================================================== */
+const CFG_DEFAULT = {
+  year: 2026,
+  // 기준 중위소득 60% (가구원 수별 월 생계비, 원). 5·6인은 확인 필요 값
+  living: [0, 1538543, 2519575, 3215422, 3896843, 4534031, 5133571],
+  rehabUnsecuredLimit: 100000,   // 개인회생 무담보 한도 10억 (만원)
+  rehabSecuredLimit: 150000,     // 개인회생 담보 한도 15억 (만원)
+  rehabBarYears: 5,              // 면책 후 개인회생 재신청 제한 (년)
+  bkBarYears: 7,                 // 파산 면책 후 파산 재면책 제한 (년)
+  recentLoanPct: 30,             // 최근 1년 신규대출 비중 경고 기준 (%)
+  privateDebtPct: 30,            // 사채·지인 채무 비중 안내 기준 (%)
+  divorceRecentYears: 2,         // '최근 이혼' 판단 기준 (년)
+  ccrs: {                        // 신용회복위원회 개인워크아웃 (2차 계산에서 사용)
+    reductionPct: 50,            // 예상 감면율 (%)
+    years: 8,                    // 변제기간 (년)
+    unsecuredLimit: 50000,       // 무담보 한도 5억 (만원, 확인 필요)
+    securedLimit: 100000,        // 담보 한도 10억 (만원, 확인 필요)
+    recent6Pct: 30,              // 최근 6개월 신규채무 비중 제한 (%)
+    phone: '1600-5500 / 1375'
+  }
+};
+const KEY = { draft: 'irc_consult_draft_v1', cfg: 'irc_consult_cfg_v1', recs: 'irc_consult_records_v1' };
+function mergeCfg(s){ // 저장된 값 + 빠진 항목은 기본값으로
+  const d=JSON.parse(JSON.stringify(CFG_DEFAULT));
+  if(!s || typeof s!=='object') return d;
+  const c=Object.assign(d, s, { ccrs: Object.assign(d.ccrs, s.ccrs||{}) });
+  if(!Array.isArray(c.living) || c.living.length<7) c.living=CFG_DEFAULT.living.slice();
+  return c;
+}
+function loadCfg(){
+  try{ const s = localStorage.getItem(KEY.cfg); if(s) return mergeCfg(JSON.parse(s)); }catch(e){}
+  return mergeCfg(null);
+}
+let CFG = loadCfg();
+
+/* =====================================================================
+   2. 고객 설명 문구 (💬설명 버튼)
+   ===================================================================== */
+const HELP = {
+  s0: ['상담을 시작하기 전에', [
+    '오늘 상담 내용은 <b>비밀이 지켜집니다.</b>',
+    '사실대로 말씀해 주셔야 정확한 판단이 가능합니다.',
+    '숨긴 채무나 재산이 나중에 드러나면 <b>기각되거나 면책이 취소</b>될 수 있습니다.']],
+  s2: ['압류·소송·추심이 걱정되실 때', [
+    '개인회생을 신청하면 법원 명령(<b>금지명령·중지명령</b>)으로 추심과 압류를 멈출 수 있습니다.',
+    '불법 추심은 별도로 대응할 수 있습니다.']],
+  nondis: ['탕감되지 않는 채무', [
+    '세금·벌금·과태료·양육비 같은 <b>비면책채권</b>은 회생을 해도 탕감되지 않습니다.']],
+  guarantor: ['보증인이 있는 경우', [
+    '보증인이 있으면 내가 회생을 해도 <b>보증인의 채무는 그대로 남습니다.</b>',
+    '가족이 보증인이면 미리 알려 두셔야 합니다.']],
+  s5: ['채무가 생긴 경위', [
+    '법원에 채무가 생긴 경위를 <b>진술서</b>로 내야 합니다.',
+    '투자 손실도 신청할 수 있지만 법원이 자세히 보니 <b>사실대로</b> 말씀해 주셔야 합니다.']],
+  incomeType: ['정규직이 아니어도 되나요?', [
+    '정규직이 아니어도 <b>계속·반복적인 소득</b>이면 신청할 수 있습니다.']],
+  severance: ['퇴직금', [
+    '퇴직금은 <b>절반 정도</b>가 재산(청산가치)으로 잡힙니다.']],
+  company: ['회사에 알려지나요?', [
+    '서류로 재직·급여 증빙은 필요합니다.',
+    '다만 급여 압류가 걸려 있지 않으면 보통 법원이 회사에 직접 연락하지 않습니다.']],
+  household: ['가구원 수와 생계비', [
+    '가구원 수에 따라 법원이 인정하는 <b>생계비</b>가 달라집니다.',
+    '맞벌이면 자녀를 부부가 나눠(소득 비율 등) 계산하는 경우가 많습니다.']],
+  spouse: ['배우자에게 영향이 있나요?', [
+    '배우자의 빚이 아니므로 <b>배우자가 대신 갚을 의무는 없습니다.</b>',
+    '다만 배우자 소득·재산 서류는 요청될 수 있습니다.']],
+  liquidation: ['청산가치 보장', [
+    '3~5년 동안 갚는 총액이 <b>지금 재산을 팔았을 때 금액보다 많아야</b> 합니다.']],
+  exempt: ['빠질 수 있는 재산', [
+    '보증금 일부와 소액 보험 등은 <b>면제재산</b>으로 빠질 수 있습니다.']],
+  transfer: ['재산 명의 이전 금지', [
+    '지금부터 재산을 다른 사람 명의로 돌리면 <b>절대 안 됩니다.</b>',
+    '기각·면책 취소 사유가 됩니다.']],
+  s9: ['배우자 명의 재산', [
+    '관할 법원에 따라 배우자 명의 재산 일부를 <b>청산가치에 반영</b>하기도 합니다.',
+    '정확한 기준은 담당 변호사가 확인합니다.']],
+  s10: ['추가 생계비', [
+    '기준 생계비보다 더 드는 <b>주거비·의료비·교육비</b>는 증빙이 있으면 추가로 인정받을 수 있습니다.']],
+  s11: ['결과에 대해', [
+    '오늘 결과는 <b>1차 판단</b>이고, 최종 진행 방향은 <b>변호사 검토 후 확정</b>됩니다.',
+    '법원의 판단과 차이가 있을 수 있습니다.']],
+  flow: ['개인회생 진행 흐름', [
+    '신청 → 금지명령 → 개시결정 → 채권자집회 → 인가 → 3년(최대 5년) 변제 → 면책']],
+  caution: ['진행 중 주의사항', [
+    '변제금을 밀리면 <b>폐지</b>될 수 있습니다.',
+    '진행 중 <b>새 대출은 금지</b>입니다.',
+    '면책 후 신용 기록이 해제되고 신용 회복이 시작됩니다.']]
+};
+const FAQ = [
+  ['가족·회사가 알게 되나요?', '가족에게 법원이 따로 알리지는 않습니다. 다만 가족관계·배우자 서류가 필요하고, 가족이 보증인이면 영향이 있습니다. 회사는 급여 압류가 걸려 있지 않으면 보통 법원이 직접 연락하지 않습니다.'],
+  ['신용카드 쓸 수 있나요?', '진행 중에는 사실상 어렵습니다. 체크카드는 사용할 수 있습니다.'],
+  ['휴대폰 할부, 새 대출은요?', '진행 중 새 대출은 금지입니다. 할부는 상담이 필요합니다.'],
+  ['해외여행 가능한가요?', '개인회생은 출국 제한이 없습니다.'],
+  ['얼마나 걸리나요?', '신청부터 인가까지 보통 수개월, 변제는 원칙 3년(최대 5년)입니다.']
+];
+
+/* =====================================================================
+   3. 질문 목록 (STEP 순서대로)
+   type: check(체크 1개) radio(하나 선택) multi(여러 개 선택) text textarea number money(만원) date computed(자동 계산 표시)
+   showIf: 이 조건이 참일 때만 질문을 보여줌 (분기 규칙)
+   ===================================================================== */
+const C  = (id,label,o={}) => ({id,type:'check',label,...o});
+const R  = (id,label,opts,o={}) => ({id,type:'radio',label,opts,...o});
+const M  = (id,label,opts,o={}) => ({id,type:'multi',label,opts,...o});
+const T  = (id,label,o={}) => ({id,type:'text',label,...o});
+const TA = (id,label,o={}) => ({id,type:'textarea',label,...o});
+const N  = (id,label,o={}) => ({id,type:'number',label,...o});
+const W  = (id,label,o={}) => ({id,type:'money',label,...o});
+const D  = (id,label,o={}) => ({id,type:'date',label,...o});
+const X  = (id,label,o={}) => ({id,type:'computed',label,...o});
+
+const MARRIED   = () => ['기혼','사실혼','별거'].includes(v('marital'));      // 부록 B: 미혼·이혼·사별만 생략
+const LIVE_WITH = () => ['기혼','사실혼'].includes(v('marital'));
+const URGENT    = () => ['urg_garnish','urg_suit','urg_auction','urg_illegal'].some(id => v(id));
+const INCOME    = () => v('has_income') === '있음';
+const CTYPES = ['은행','카드','캐피탈','저축은행','대부업','P2P','사채','지인','세금','4대보험','학자금','통신비'];
+// 신복위 협약 여부(대략): 확인 필요 항목은 변호사가 확인
+const CCRS_OF = {은행:'y',카드:'y',캐피탈:'y',저축은행:'y',대부업:'u',P2P:'u',사채:'n',지인:'n',세금:'n','4대보험':'n',학자금:'u',통신비:'u'};
+const CCRS_LABEL = {y:'신복위 협약', n:'신복위 대상 아님', u:'협약 여부 확인 필요'};
+
+const STEPS = [
+ { n:0, title:'상담 시작', help:'s0', qs:[
+   C('consent','개인정보 수집·이용 동의 받음',{required:true}),
+   R('route','상담 경로',['소개','광고','재상담','기타']),
+   T('route_etc','기타 경로 내용',{showIf:()=>v('route')==='기타'}),
+   T('staff','상담 직원')
+ ]},
+ { n:1, title:'기본 정보', qs:[
+   T('name','이름'),
+   T('phone','연락처',{tel:true}),
+   N('birth_year','출생 연도 (4자리)',{sub:'※ 주민등록번호는 입력하지 않습니다', min:1920, max:2010}),
+   T('addr_reg','주민등록상 주소',{sub:'관할 법원 판단용 (시·군·구까지만 적어도 됩니다)'}),
+   R('addr_same','실제 거주지가 주민등록 주소와 같나요?',['같음','다름']),
+   T('addr_real','실제 거주지',{showIf:()=>v('addr_same')==='다름'}),
+   T('work_addr','직장 소재지'),
+   T('court','예상 관할 법원',{list:'courts',sub:'직접 선택·입력 (최종 관할은 변호사 확인)'}),
+   T('contact_time','연락 가능한 시간'),
+   C('secret','가족에게 알려지면 안 됨 (연락 방법 주의)',{help:'faq0'}),
+   T('secret_memo','연락 방법 메모 (예: 문자만, 오후 2시 이후 통화)',{showIf:()=>v('secret')})
+ ]},
+ { n:2, title:'긴급 상황', sub:'급한 것부터 먼저 처리합니다', help:'s2', qs:[
+   C('urg_garnish','급여·통장 압류가 됐거나 예정되어 있음'),
+   C('urg_suit','지급명령·소송·강제집행 서류를 받음'),
+   C('urg_auction','담보물(집·차) 경매가 진행 중'),
+   C('urg_illegal','불법 추심·사채 협박이 있음'),
+   TA('urg_memo','긴급 상황 메모 (받은 서류 종류, 날짜, 사건번호 등)',{showIf:URGENT})
+ ]},
+ { n:3, title:'과거 채무조정 이력', sub:'신청 불가 사유를 먼저 거릅니다', qs:[
+   R('hist_rehab','개인회생 이력',['없음','면책 받음','폐지·기각']),
+   D('hist_rehab_date','개인회생 면책 날짜',{showIf:()=>v('hist_rehab')==='면책 받음'}),
+   D('hist_rehab_fail_date','폐지·기각 날짜',{showIf:()=>v('hist_rehab')==='폐지·기각'}),
+   T('hist_rehab_fail_reason','폐지·기각 사유',{showIf:()=>v('hist_rehab')==='폐지·기각'}),
+   R('hist_bk','개인파산 면책 이력',['없음','있음']),
+   D('hist_bk_date','파산 면책 날짜',{showIf:()=>v('hist_bk')==='있음'}),
+   R('hist_ccrs','신용회복위원회 이력',['없음','진행 중','실효(중도 탈락)']),
+   M('hist_fund','국민행복기금·새출발기금 이력',['없음','국민행복기금','새출발기금']),
+   TA('hist_memo','이력 관련 메모')
+ ]},
+ { n:4, title:'채무 현황', qs:[
+   W('debt_rough','총 채무액 (고객이 말한 대략 금액)',{sub:'채권자 목록을 입력하면 목록 합계가 우선 적용됩니다'}),
+   {id:'creditors', type:'creditors', label:'채권자별 입력'},
+   X('debt_sum','담보 / 무담보 채무 합계 (자동 계산)'),
+   R('guar_given','내가 다른 사람에게 보증 선 채무',['없음','있음']),
+   W('guar_given_amt','보증 선 금액',{showIf:()=>v('guar_given')==='있음'}),
+   R('guarantor','내 채무에 보증 선 사람',['없음','있음(가족)','있음(가족 외)'],{help:'guarantor'}),
+   R('overdue','가장 오래된 연체 일수',['연체 없음','30일 이하','31~89일','90일 이상']),
+   W('recent6','최근 6개월 안에 새로 받은 대출 금액'),
+   W('recent12','최근 1년 안에 새로 받은 대출 금액',{sub:'6개월분 포함한 1년 전체 합계'}),
+   M('arrears','세금·벌금·과태료·양육비·4대보험 체납',['없음','세금','벌금·과태료','양육비','4대보험'],{help:'nondis'})
+ ]},
+ { n:5, title:'채무 발생 경위', help:'s5', qs:[
+   M('cause','원인 (여러 개 선택 가능)',['생활비','사업 실패','의료비','보증','주식·코인','도박','사기 피해','기타']),
+   T('cause_etc','기타 원인',{showIf:()=>has('cause','기타')}),
+   W('invest_loss','주식·코인 손실 금액',{showIf:()=>has('cause','주식·코인')}),
+   W('invest_balance','주식·코인 현재 계좌 잔고',{showIf:()=>has('cause','주식·코인')}),
+   TA('cause_memo','대략적인 시기와 흐름 (진술서 작성용 메모)')
+ ]},
+ { n:6, title:'소득', qs:[
+   R('has_income','소득이 있나요?',['있음','없음'],{help:'company'}),
+   C('ill','질병·장애 등으로 일하기 어려움 (개인파산 검토 요소)'),
+   M('income_type','소득 형태',['급여(4대보험)','일용직','프리랜서(3.3%)','자영업','연금','기타'],{showIf:INCOME,help:'incomeType'}),
+   W('income_month','월 평균 실수령액 (세후)',{showIf:INCOME}),
+   W('income_year','상여금 포함 연간 소득',{showIf:INCOME}),
+   T('tenure','재직(영업) 기간',{showIf:INCOME,sub:'예: 3년 2개월'}),
+   R('job_change','퇴사·이직 예정',['없음','퇴사 예정','이직 예정'],{showIf:INCOME}),
+   T('biz_kind','업종',{showIf:()=>has('income_type','자영업')}),
+   R('biz_reg','사업자등록',['있음','없음'],{showIf:()=>has('income_type','자영업')}),
+   W('biz_sales','월 매출',{showIf:()=>has('income_type','자영업')}),
+   W('biz_cost','월 경비',{showIf:()=>has('income_type','자영업')}),
+   W('biz_net','월 순이익',{showIf:()=>has('income_type','자영업'),sub:'비워 두면 매출−경비로 자동 계산'}),
+   W('severance','퇴직금 예상액',{showIf:()=>has('income_type','급여(4대보험)'),help:'severance'}),
+   M('other_income','기타 소득',['없음','임대료','부업','가족 지원금'],{showIf:INCOME}),
+   W('other_income_amt','기타 소득 월 합계',{showIf:()=>INCOME() && (v('other_income')||[]).some(x=>x!=='없음')})
+ ]},
+ { n:7, title:'가족관계', sub:'이 답에 따라 다음 질문이 달라집니다', qs:[
+   R('marital','혼인 상태',['미혼','기혼','사실혼','별거','이혼','사별']),
+   D('divorce_date','이혼 시기',{showIf:()=>v('marital')==='이혼'}),
+   R('divorce_split','재산분할',['없음','있음(내가 넘겨줌)','있음(내가 받음)'],{showIf:()=>v('marital')==='이혼'}),
+   T('divorce_split_memo','재산분할 내용',{showIf:()=>v('marital')==='이혼' && (v('divorce_split')||'').startsWith('있음')}),
+   R('child_support','양육비',['없음','지급 중','수령 중'],{showIf:()=>v('marital')==='이혼'}),
+   W('child_support_amt','양육비 월 금액',{showIf:()=>v('marital')==='이혼' && ['지급 중','수령 중'].includes(v('child_support'))}),
+   R('spouse_income_yn','배우자 소득',['있음','없음'],{showIf:MARRIED,help:'spouse'}),
+   W('spouse_income','배우자 월 소득',{showIf:()=>MARRIED() && v('spouse_income_yn')==='있음'}),
+   N('kids','미성년 자녀 수',{min:0,max:10}),
+   T('kids_ages','자녀 나이',{showIf:()=>n('kids')>0,sub:'예: 7세, 12세'}),
+   N('parents','소득 없는 부모 부양 인원',{min:0,max:4}),
+   R('parents_live','부모와 동거 여부',['동거','별거'],{showIf:()=>n('parents')>0}),
+   X('household','가구원 수 (자동 계산)',{help:'household'})
+ ]},
+ { n:8, title:'본인 재산', sub:'청산가치 계산용', help:'liquidation', qs:[
+   R('re_has','부동산 (소유·지분)',['없음','있음']),
+   W('re_value','부동산 시세',{showIf:()=>v('re_has')==='있음'}),
+   N('re_share','본인 지분 (%)',{showIf:()=>v('re_has')==='있음',min:0,max:100,sub:'단독 소유면 100'}),
+   W('re_loan','부동산 담보 잔액',{showIf:()=>v('re_has')==='있음'}),
+   R('deposit_type','임차보증금',['없음(자가·무상거주)','전세','월세'],{help:'exempt'}),
+   W('deposit_amt','보증금 액수',{showIf:()=>(v('deposit_type')||'').match(/^(전세|월세)$/)}),
+   R('deposit_owner','계약 명의',['본인','배우자','기타'],{showIf:()=>(v('deposit_type')||'').match(/^(전세|월세)$/)}),
+   T('deposit_region','보증금 지역 (시·군)',{showIf:()=>(v('deposit_type')||'').match(/^(전세|월세)$/)}),
+   R('car_has','자동차',['없음','있음']),
+   T('car_model','차종',{showIf:()=>v('car_has')==='있음'}),
+   N('car_year','연식',{showIf:()=>v('car_has')==='있음',min:1980,max:2030}),
+   W('car_value','차량 시세',{showIf:()=>v('car_has')==='있음'}),
+   W('car_loan','할부·담보 잔액',{showIf:()=>v('car_has')==='있음'}),
+   W('cash','예금·적금·청약 잔고'),
+   W('stocks','주식·코인 잔고'),
+   W('insurance','보험 해약환급금 합계'),
+   T('insurance_memo','보험 종류',{sub:'예: 종신보험, 실손보험'}),
+   W('biz_assets','사업 재산 (시설·재고·권리금)',{showIf:()=>has('income_type','자영업')}),
+   W('receivables','받을 돈 (빌려준 돈, 공사대금 등)'),
+   R('disposal','최근 1~2년 안에 재산 처분·증여·명의 이전, 가족에게 큰돈 송금',['없음','있음'],{help:'transfer'}),
+   TA('disposal_memo','처분·이전 내용 (언제, 무엇을, 누구에게, 얼마)',{showIf:()=>v('disposal')==='있음'}),
+   X('asset_sum','재산 합계와 대략적 청산가치 (자동 계산)',{help:'liquidation'})
+ ]},
+ { n:9, title:'배우자·공동명의 재산', sub:'기혼·사실혼·별거인 경우만 표시', help:'s9', showIf:MARRIED, qs:[
+   W('sp_re','배우자 명의 부동산 시세'),
+   W('sp_deposit','배우자 명의 보증금'),
+   W('sp_car','배우자 명의 차량 시세'),
+   W('sp_cash','배우자 명의 예금'),
+   R('joint','공동명의 재산',['없음','있음']),
+   T('joint_memo','공동명의 재산 내용과 본인 지분',{showIf:()=>v('joint')==='있음'}),
+   R('sp_acq','배우자 재산 취득 시기',['혼인 전','혼인 후','섞여 있음'])
+ ]},
+ { n:10, title:'지출 / 추가 생계비', help:'s10', qs:[
+   W('rent','월세 (월)'),
+   W('jeonse_interest','전세대출 이자 (월)'),
+   W('medical','지속적인 의료비 (월)'),
+   R('medical_proof','진단서·영수증 있나요?',['있음','없음'],{showIf:()=>n('medical')>0}),
+   W('edu','자녀 교육비 (월)',{showIf:()=>n('kids')>0}),
+   W('other_fixed','기타 고정 지출 (월)'),
+   T('other_fixed_memo','기타 고정 지출 내용',{showIf:()=>n('other_fixed')>0}),
+   X('avail_box','월 가용소득 (자동 계산)',{help:'s10'})
+ ]},
+ { n:11, title:'결과 판단', help:'s11', qs:[
+   X('result','상담 요약 (자동 계산)')
+ ]},
+ { n:12, title:'마무리', qs:[
+   X('docs','준비 서류 체크 (입력 내용에 맞게 자동 목록)',{help:'flow'}),
+   C('fee_done','수임료·진행 일정 안내 완료',{help:'caution'}),
+   TA('final_memo','상담 마무리 메모'),
+   X('print2','상담 요약 1장 출력')
+ ]}
+];
+
+/* =====================================================================
+   4. 경고·안내 규칙
+   lv: danger(신청 불가) caution(주의) urgent(긴급) info(안내)
+   at: 표시할 질문 위치 / t(): 해당되면 문구, 아니면 false
+   ===================================================================== */
+const NOTES = [
+ // STEP 0
+ {at:'consent', lv:'danger', nocount:true, t:()=> !A.consent && '개인정보 수집·이용 동의 전에는 상담을 진행할 수 없습니다.'},
+ // STEP 1
+ {at:'birth_year', lv:'info', t:()=>{ const y=n('birth_year'); if(y<1900) return false; const age=new Date().getFullYear()-y; return `올해 기준 약 ${age}세` + (age>=65?' → 고령: 개인파산 검토 대상인지도 함께 확인':''); }},
+ // STEP 2
+ {at:'urg_illegal', lv:'urgent', t:()=> URGENT() && '🚨 긴급 사건: 압류·소송·경매·추심부터 먼저 처리하세요 (금지명령·중지명령 신청 검토)'},
+ {at:'urg_illegal', lv:'info', t:()=> v('urg_illegal') && '불법 추심·사채: 회생과 별도로 대응 가능 (증거 보관, 신고 등 변호사 확인)'},
+ // STEP 3
+ {at:'hist_rehab_date', lv:'caution', t:()=> v('hist_rehab')==='면책 받음' && !v('hist_rehab_date') && '면책 날짜를 입력해야 신청 가능 여부를 판단할 수 있습니다.'},
+ {at:'hist_rehab_date', lv:'danger', t:()=>{ const y=yrs(v('hist_rehab_date')); return y!==null && y<CFG.rehabBarYears && `개인회생 면책 후 ${CFG.rehabBarYears}년 이내 (약 ${y.toFixed(1)}년 경과) → 개인회생 신청 불가 / 개인파산 면책 불허 사유. 신복위 등 다른 절차 검토`; }},
+ {at:'hist_rehab_fail_reason', lv:'info', t:()=> v('hist_rehab')==='폐지·기각' && '이전 사건의 폐지·기각 사유(변제금 미납, 보정 불응 등)를 확인하세요. 같은 사유가 반복되면 기각 위험이 큽니다.'},
+ {at:'hist_bk_date', lv:'caution', t:()=> v('hist_bk')==='있음' && !v('hist_bk_date') && '파산 면책 날짜를 입력해야 신청 가능 여부를 판단할 수 있습니다.'},
+ {at:'hist_bk_date', lv:'danger', t:()=>{ const y=yrs(v('hist_bk_date')); return y!==null && y<CFG.rehabBarYears && `파산 면책 후 ${CFG.rehabBarYears}년 이내 (약 ${y.toFixed(1)}년 경과) → 개인회생 신청 불가`; }},
+ {at:'hist_bk_date', lv:'danger', t:()=>{ const y=yrs(v('hist_bk_date')); return y!==null && y<CFG.bkBarYears && `파산 면책 후 ${CFG.bkBarYears}년 이내 → 개인파산(면책) 불가`; }},
+ {at:'hist_ccrs', lv:'info', t:()=> v('hist_ccrs')==='진행 중' && '📝 신복위 진행 중 → 개인회생으로 전환할지 검토 (변호사 확인)'},
+ {at:'hist_ccrs', lv:'info', t:()=> v('hist_ccrs')==='실효(중도 탈락)' && '신복위 실효 이력 → 신복위 재신청 시 제한이 있을 수 있음 (확인 필요)'},
+ {at:'hist_fund', lv:'info', t:()=> (v('hist_fund')||[]).some(x=>x!=='없음') && '기금 이력 있음 → 해당 채무가 남아 있는지, 채권자목록 포함 여부 확인'},
+ // STEP 4
+ {at:'debt_sum', lv:'danger', t:()=>{ const d=debts(); const m=[];
+     if(d.uns>CFG.rehabUnsecuredLimit) m.push(`무담보 채무 ${man(d.uns)} > 한도 ${man(CFG.rehabUnsecuredLimit)}`);
+     if(d.sec>CFG.rehabSecuredLimit) m.push(`담보 채무 ${man(d.sec)} > 한도 ${man(CFG.rehabSecuredLimit)}`);
+     return m.length>0 && m.join(', ')+' → 개인회생 불가 (일반회생 검토)'; }},
+ {at:'debt_sum', lv:'caution', t:()=>{ const d=debts(); return !d.fromList && d.total>CFG.rehabUnsecuredLimit && `총 채무가 ${man(CFG.rehabUnsecuredLimit)}을 넘습니다. 채권자 목록을 입력해 담보/무담보 한도를 확인하세요.`; }},
+ {at:'creditors', lv:'info', t:()=>{ const d=debts(); if(!d.fromList) return false; const p=d.priv/d.total*100;
+     return p>=CFG.privateDebtPct && `사채·지인 채무 비중 ${p.toFixed(0)}% → 신복위는 협약 금융회사 채무만 조정 → 개인회생이 유리할 수 있음`; }},
+ {at:'creditors', lv:'info', t:()=>{ const d=debts(); return d.fromList && d.tax>0 && '세금·4대보험 채무는 신복위 조정 대상이 아니며, 회생에서도 탕감되지 않습니다(비면책).'; }},
+ {at:'guar_given_amt', lv:'info', t:()=> v('guar_given')==='있음' && '내가 선 보증채무도 채권자목록에 포함해야 합니다.'},
+ {at:'guarantor', lv:'caution', t:()=> v('guarantor')==='있음(가족)' && '가족 보증인 → 회생해도 보증인의 채무는 남습니다. 가족에게 미리 알려야 합니다.'},
+ {at:'guarantor', lv:'info', t:()=> v('guarantor')==='있음(가족 외)' && '보증인 있음 → 회생해도 보증인의 채무는 남습니다.'},
+ {at:'overdue', lv:'info', t:()=>{ const o=v('overdue'); const m={'연체 없음':'연체 전 → 신복위 신속채무조정 (연체 우려 시)','30일 이하':'신복위 트랙: 신속채무조정','31~89일':'신복위 트랙: 사전채무조정 (프리워크아웃)','90일 이상':'신복위 트랙: 개인워크아웃'}; return !!o && m[o]; }},
+ {at:'recent6', lv:'caution', t:()=>{ const d=debts(); if(d.total<=0) return false; const p=n('recent6')/d.total*100; return p>=CFG.ccrs.recent6Pct && `최근 6개월 신규 대출이 전체의 ${p.toFixed(0)}% → 신복위 개인워크아웃이 제한될 수 있음 (${CFG.ccrs.recent6Pct}% 이상)`; }},
+ {at:'recent12', lv:'caution', t:()=>{ const d=debts(); if(d.total<=0) return false; const p=n('recent12')/d.total*100; return p>=CFG.recentLoanPct && `최근 1년 신규 대출이 전체 채무의 ${p.toFixed(0)}% → 주의: 대출 사용처 소명 필요`; }},
+ {at:'recent12', lv:'caution', t:()=> n('recent12')>0 && n('recent12')<n('recent6') && '1년 금액이 6개월 금액보다 작습니다. 1년 금액은 6개월분을 포함한 합계로 입력하세요.'},
+ {at:'arrears', lv:'info', t:()=> (v('arrears')||[]).some(x=>x!=='없음') && '세금·벌금·과태료·양육비·4대보험 등은 비면책채권 → 회생을 해도 탕감되지 않습니다.'},
+ // STEP 5
+ {at:'cause', lv:'caution', t:()=> has('cause','도박') && '도박 채무 → 법원이 엄격하게 봅니다 (파산은 면책 불허 사유가 될 수 있음). 경위를 자세히 기록하세요.'},
+ {at:'invest_balance', lv:'info', t:()=> has('cause','주식·코인') && '투자 손실 경위와 거래내역 소명이 필요합니다. 현재 잔고는 재산(청산가치)에 포함됩니다 → STEP 8에도 입력'},
+ {at:'cause', lv:'info', t:()=> has('cause','사기 피해') && '사기 피해 → 고소장·판결문 등 피해 증빙을 확보하세요.'},
+ // STEP 6
+ {at:'has_income', lv:'info', t:()=> v('has_income')==='없음' && '소득 없음 → 개인파산 검토 트랙 (소득 세부 질문 생략)'},
+ {at:'job_change', lv:'caution', t:()=> v('job_change')==='퇴사 예정' && '퇴사 예정 → 신청 후 소득이 끊기면 변제할 수 없어 폐지 위험. 신청 시기를 조율하세요.'},
+ {at:'biz_net', lv:'info', t:()=> has('income_type','자영업') && (n('biz_sales')||n('biz_cost')) && `매출 − 경비 = ${man(n('biz_sales')-n('biz_cost'))}` + (A.biz_net===''||A.biz_net==null ? ' (순이익으로 사용)' : '')},
+ {at:'severance', lv:'info', t:()=> n('severance')>0 && `퇴직금 예상액의 1/2 = 약 ${man(n('severance')/2)} → 청산가치에 반영`},
+ // STEP 7
+ {at:'divorce_split', lv:'caution', t:()=>{ const y=yrs(v('divorce_date')); return v('divorce_split')==='있음(내가 넘겨줌)' && (y===null || y<CFG.divorceRecentYears) && '최근 이혼 + 재산분할로 재산을 넘김 → 재산 빼돌리기(사해행위) 의심 검토. 분할 내용·시기 소명 자료 필요'; }},
+ {at:'child_support', lv:'info', t:()=> v('child_support')==='지급 중' && '양육비 지급 → 지급 내역 증빙 준비 (생계비 반영 여부 변호사 확인)'},
+ {at:'child_support', lv:'info', t:()=> v('child_support')==='수령 중' && '양육비 수령 → 소득·생계비 판단에 반영될 수 있음'},
+ {at:'parents_live', lv:'info', t:()=> n('parents')>0 && '부모 부양 → 부양 사실(동거·송금 내역 등) 소명이 필요합니다.'},
+ // STEP 8
+ {at:'asset_sum', lv:'danger', t:()=>{ const a=assets(), d=debts(); return d.total>0 && a.gross>d.total && `재산 합계(약 ${man(a.gross)}) > 채무 합계(약 ${man(d.total)}) → 개인회생·개인파산 불가 가능성. 재산 처분·채권자 협의 안내`; }},
+ {at:'disposal_memo', lv:'caution', t:()=> v('disposal')==='있음' && '최근 재산 처분·명의 이전·가족 송금 → 주의: 사해행위·면책 불허 검토. 경위와 자료를 확인하세요. 지금부터 명의 이전은 절대 금지라고 안내하세요.'},
+ {at:'deposit_owner', lv:'info', t:()=> v('deposit_owner')==='배우자' && '보증금이 배우자 명의 → 본인 재산 합계에서는 제외했습니다 (STEP 9 배우자 재산에 입력)'},
+ // STEP 9
+ {at:'sp_acq', lv:'info', t:()=> ['혼인 후','섞여 있음'].includes(v('sp_acq')) && '혼인 후 취득한 배우자 재산 → 일부를 청산가치에 반영하는 법원이 있습니다 (변호사 확인)'},
+ // STEP 10
+ {at:'medical_proof', lv:'caution', t:()=> v('medical_proof')==='없음' && '증빙이 없으면 추가 생계비로 인정받기 어렵습니다. 진단서·영수증 준비 안내'}
+];
+
+/* =====================================================================
+   5. 계산 도우미 (금액 단위: 만원)
+   ===================================================================== */
+let A = {};       // 답변
+let CRED = [];    // 채권자 목록
+let cur = 0;      // 현재 STEP 번호(배열 순서)
+const Q = {};     // id → 질문
+STEPS.forEach((s,i)=> s.qs.forEach(q=>{ q.step=i; Q[q.id]=q; }));
+
+function num(x){ const k=Number(String(x==null?'':x).replace(/[,\s]/g,'')); return isFinite(k)?k:0; }
+function shown(id){
+  const q=Q[id]; if(!q) return true;
+  const st=STEPS[q.step];
+  if(st.showIf && !st.showIf()) return false;
+  if(q.showIf && !q.showIf()) return false;
+  return true;
+}
+function v(id){ return shown(id) ? A[id] : undefined; }    // 숨겨진 질문의 값은 판단에서 제외
+function n(id){ return num(v(id)); }
+function has(id,opt){ const x=v(id); return Array.isArray(x) && x.includes(opt); }
+function yrs(d){ if(!d) return null; const t=new Date(d); if(isNaN(t)) return null; return (Date.now()-t.getTime())/(365.25*864e5); }
+function comma(x){ return Math.round(x).toLocaleString('ko-KR'); }
+function man(m){ // 만원 → "1억 2,000만 원"
+  m=Math.round(num(m)); const neg=m<0; m=Math.abs(m);
+  const e=Math.floor(m/10000), r=m%10000;
+  let s = e>0 ? `${comma(e)}억${r?' '+comma(r)+'만':''} 원` : `${comma(r)}만 원`;
+  return (neg?'−':'')+s;
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function debts(){
+  const L=CRED.filter(c=>num(c.amt)>0);
+  const sum=f=>L.filter(f).reduce((s,c)=>s+num(c.amt),0);
+  const sec=sum(c=>c.sec), uns=sum(c=>!c.sec), listTotal=sec+uns;
+  const fromList=listTotal>0;
+  return { sec, uns, fromList, total: fromList?listTotal:num(A.debt_rough),
+           priv: sum(c=>c.type==='사채'||c.type==='지인'),
+           tax: sum(c=>c.type==='세금'||c.type==='4대보험'),
+           ccrsY: sum(c=>CCRS_OF[c.type]==='y'), ccrsN: sum(c=>CCRS_OF[c.type]==='n'), ccrsU: sum(c=>CCRS_OF[c.type]==='u'),
+           count: L.length };
+}
+function household(){
+  // 본인 1 + (무소득 배우자, 함께 사는 경우) + 미성년 자녀×본인 소득비율 + 소득 없는 부모
+  const kids=Math.max(0,n('kids')), parents=Math.max(0,n('parents'));
+  const my=monthlyIncome();
+  const spInc = v('spouse_income_yn')==='있음' ? n('spouse_income') : 0;
+  let spouse=0, ratio=1, how='';
+  if(LIVE_WITH() && v('spouse_income_yn')==='없음'){ spouse=1; how='무소득 배우자 1명 포함'; }
+  if(MARRIED() && v('spouse_income_yn')==='있음'){
+    ratio = (my+spInc)>0 ? my/(my+spInc) : 0.5;
+    how = `맞벌이 → 자녀를 소득 비율로 나눔 (본인 ${(ratio*100).toFixed(0)}%)`;
+  }
+  const total = 1 + spouse + kids*ratio + parents;
+  return { total: Math.round(total*10)/10, spouse, kids, parents, ratio, how };
+}
+function livingCost(h){ // 소수 가구원 수는 앞뒤 값 사이를 비례 계산 (2차 계산에서 사용)
+  const L=CFG.living, max=L.length-1; h=Math.max(1,Math.min(h,max));
+  const lo=Math.floor(h), hi=Math.ceil(h);
+  return Math.round(L[lo] + (L[hi]-L[lo])*(h-lo));
+}
+function assets(){
+  const share = v('re_has')==='있음' ? (A.re_share===''||A.re_share==null ? 100 : n('re_share'))/100 : 0;
+  const reV=n('re_value')*share, reL=n('re_loan');
+  const dep = v('deposit_owner')==='배우자' ? 0 : n('deposit_amt');
+  const carV=n('car_value'), carL=n('car_loan');
+  const sev=n('severance')/2;
+  const rows=[
+    ['부동산 (지분 반영)', reV, Math.max(0,reV-reL)],
+    ['임차보증금', dep, dep],
+    ['자동차', carV, Math.max(0,carV-carL)],
+    ['예금·적금·청약', n('cash'), n('cash')],
+    ['주식·코인', n('stocks'), n('stocks')],
+    ['보험 해약환급금', n('insurance'), n('insurance')],
+    ['사업 재산', n('biz_assets'), n('biz_assets')],
+    ['받을 돈', n('receivables'), n('receivables')],
+    ['퇴직금 (1/2)', sev, sev]
+  ];
+  return { rows, gross: rows.reduce((s,r)=>s+r[1],0), liq: rows.reduce((s,r)=>s+r[2],0) };
+}
+
+/* ---------- 2차: 소득·변제 계산 ---------- */
+function monthlyIncome(){ // 만원
+  if(v('has_income')!=='있음') return 0;
+  let m=n('income_month');
+  if(!m && has('income_type','자영업')){
+    m = (A.biz_net!==''&&A.biz_net!=null) ? n('biz_net') : n('biz_sales')-n('biz_cost');
+  }
+  return Math.max(0,m) + n('other_income_amt');
+}
+function age(){ const y=n('birth_year'); return y>1900 ? new Date().getFullYear()-y : null; }
+function plan(){
+  const d=debts(), a=assets(), h=household();
+  const inc=monthlyIncome();
+  const livingWon=livingCost(h.total), living=livingWon/10000;
+  const ex={ rent:n('rent'), jeonse:n('jeonse_interest'), medical: v('medical_proof')==='있음'?n('medical'):0, edu:n('edu') };
+  const extra=ex.rent+ex.jeonse+ex.medical+ex.edu;
+  const availBase=inc-living;             // 추가 생계비 반영 전
+  const avail=inc-living-extra;           // 추가 생계비 반영 후 (기본 계산)
+  const liq=a.liq;
+  const t36=Math.max(0,avail)*36, t60=Math.max(0,avail)*60;
+  const months = avail>0 ? Math.max(36, Math.ceil(liq/avail)) : null;
+  const uns = d.fromList ? d.uns : d.total;   // 목록 없으면 총액을 무담보로 간주
+  const repay36 = Math.min(t36, uns);
+  const rate = uns>0 ? repay36/uns*100 : 0;
+  const ccrsBase = d.fromList ? d.ccrsY + d.ccrsU : d.total;
+  const ccrsPay = ccrsBase*(1-CFG.ccrs.reductionPct/100);
+  const ccrsMonthly = ccrsPay/(CFG.ccrs.years*12);
+  return {d,a,h,inc,living,livingWon,ex,extra,availBase,avail,liq,t36,t60,months,uns,repay36,rate,ccrsBase,ccrsPay,ccrsMonthly};
+}
+function candidates(){
+  const p=plan(), d=p.d;
+  const ag=age(), yR=yrs(v('hist_rehab_date')), yB=yrs(v('hist_bk_date'));
+  const overAsset = d.total>0 && p.a.gross>d.total;
+  const incYN=v('has_income');
+  const pct=(x)=> d.total>0 ? x/d.total*100 : 0;
+  const mk=name=>({name, no:[], warn:[], why:[]});
+  const R=mk('개인회생'), W=mk(`신용회복위원회 개인워크아웃 (감면 ${CFG.ccrs.reductionPct}%, ${CFG.ccrs.years}년)`), B=mk('개인파산');
+
+  // 개인회생
+  if(yR!==null && yR<CFG.rehabBarYears) R.no.push(`개인회생 면책 후 ${CFG.rehabBarYears}년 이내`);
+  if(yB!==null && yB<CFG.rehabBarYears) R.no.push(`파산 면책 후 ${CFG.rehabBarYears}년 이내`);
+  if(d.fromList && d.uns>CFG.rehabUnsecuredLimit) R.no.push(`무담보 채무 한도(${man(CFG.rehabUnsecuredLimit)}) 초과 → 일반회생 검토`);
+  if(d.fromList && d.sec>CFG.rehabSecuredLimit) R.no.push(`담보 채무 한도(${man(CFG.rehabSecuredLimit)}) 초과 → 일반회생 검토`);
+  if(overAsset) R.no.push('재산 합계 > 채무 합계');
+  if(incYN==='없음') R.no.push('소득 없음');
+  else if(incYN==='있음' && p.avail<=0) R.no.push(`월 가용소득 없음 (소득 ${man(p.inc)} ≤ 생계비 ${man(p.living+p.extra)})`);
+  else if(incYN==='있음' && p.liq>p.t60) R.no.push(`60개월 변제해도 청산가치(${man(p.liq)})에 못 미침`);
+  if(!incYN) R.warn.push('소득 정보 미입력 (STEP 6)');
+  if(d.total<=0) R.warn.push('채무 정보 미입력 (STEP 4)');
+  if(p.avail>0 && p.liq>p.t36 && p.liq<=p.t60) R.warn.push(`청산가치 보장을 위해 변제기간 약 ${p.months}개월 필요 (최대 60개월)`);
+  if(p.avail>0 && p.uns>0 && p.t36>=p.uns) R.warn.push('36개월 안에 무담보 채무 전액 변제 가능 → 회생 실익 검토');
+  if(pct(n('recent12'))>=CFG.recentLoanPct) R.warn.push(`최근 1년 신규 대출 ${pct(n('recent12')).toFixed(0)}% → 사용처 소명 필요`);
+  if(v('disposal')==='있음') R.warn.push('최근 재산 처분·명의 이전 → 소명 필요');
+  if(has('cause','도박')) R.warn.push('도박 채무 → 법원이 엄격하게 봄');
+  if(v('job_change')==='퇴사 예정') R.warn.push('퇴사 예정 → 신청 시기 조율');
+  if(v('hist_ccrs')==='진행 중') R.warn.push('신복위 진행 중 → 전환 검토');
+  if(!R.no.length && p.avail>0) R.why.push(`소득 있음, 한도 이내, 재산 < 채무, 월 가용소득 약 ${man(p.avail)} → 36개월 약 ${man(p.repay36)} 변제 (무담보 대비 약 ${p.rate.toFixed(0)}%)`);
+
+  // 신복위 개인워크아웃
+  if(d.fromList && d.ccrsY+d.ccrsU<=0) W.no.push('신복위 협약 금융회사 채무 없음');
+  if(d.fromList && d.uns>CFG.ccrs.unsecuredLimit) W.no.push(`무담보 한도(${man(CFG.ccrs.unsecuredLimit)}) 초과`);
+  if(d.fromList && d.sec>CFG.ccrs.securedLimit) W.no.push(`담보 한도(${man(CFG.ccrs.securedLimit)}) 초과`);
+  if(pct(n('recent6'))>=CFG.ccrs.recent6Pct) W.no.push(`최근 6개월 신규채무 ${pct(n('recent6')).toFixed(0)}% (${CFG.ccrs.recent6Pct}% 이상 제한)`);
+  if(incYN==='없음') W.no.push('소득 없음 (상환 불가)');
+  else if(incYN==='있음' && p.ccrsBase>0 && p.ccrsMonthly>p.availBase) W.no.push(`예상 월 납입 ${man(p.ccrsMonthly)} > 상환 여력 ${man(Math.max(0,p.availBase))}`);
+  const od=v('overdue');
+  if(od && od!=='90일 이상') W.warn.push(`현재 연체 단계: ${od} → 개인워크아웃은 연체 90일 이상 (${od==='31~89일'?'사전채무조정':'신속채무조정'} 대상)`);
+  if(!od) W.warn.push('연체 일수 미입력 (STEP 4)');
+  if(d.fromList && d.ccrsN>0) W.warn.push(`비협약 채무 ${man(d.ccrsN)}(사채·지인·세금 등)은 조정되지 않음`);
+  if(d.fromList && d.ccrsU>0) W.warn.push(`협약 여부 확인 필요 채무 ${man(d.ccrsU)} 포함하여 계산`);
+  if(!d.fromList && d.total>0) W.warn.push('채권자 목록 미입력 → 총 채무 기준 대략 계산');
+  if(v('hist_ccrs')==='실효(중도 탈락)') W.warn.push('신복위 실효 이력 → 재신청 제한 확인');
+  if(overAsset) W.warn.push('재산이 많아 감면이 줄어들 수 있음');
+  if(p.ccrsBase>0) W.why.push(`조정 대상 ${man(p.ccrsBase)} × ${100-CFG.ccrs.reductionPct}% = ${man(p.ccrsPay)}, ${CFG.ccrs.years}년(${CFG.ccrs.years*12}개월) → 월 약 ${man(p.ccrsMonthly)}`);
+
+  // 개인파산
+  if(yB!==null && yB<CFG.bkBarYears) B.no.push(`파산 면책 후 ${CFG.bkBarYears}년 이내`);
+  if(yR!==null && yR<CFG.rehabBarYears) B.no.push(`개인회생 면책 후 ${CFG.rehabBarYears}년 이내`);
+  if(overAsset) B.no.push('재산 합계 > 채무 합계 (지급불능 아님)');
+  const pos=[];
+  if(incYN==='없음') pos.push('소득 없음');
+  else if(incYN==='있음' && p.avail<=0) pos.push('소득이 생계비 이하');
+  if(ag!==null && ag>=65) pos.push(`고령(${ag}세)`);
+  if(v('ill')) pos.push('질병·장애로 근로 곤란');
+  if(pos.length) B.why.push(pos.join(', ')+' → 개인파산 검토');
+  if(has('cause','도박')||has('cause','주식·코인')) B.warn.push('도박·투기 원인은 면책 불허 사유가 될 수 있음');
+  if(v('disposal')==='있음') B.warn.push('최근 재산 처분 → 면책 불허 사유 검토');
+  const bWeak = !pos.length;
+  if(bWeak) B.warn.push('소득이 있어 개인회생·워크아웃이 우선 검토됨');
+
+  [R,W,B].forEach(c=>c.st = c.no.length ? 'no' : 'ok');
+  if(bWeak && B.st==='ok') B.st='low';
+  const order = pos.length && (incYN==='없음' || p.avail<=0) ? [B,R,W] : [R,W,B];
+  const rank = {ok:0, low:1, no:2};
+  const list = order.slice().sort((x,y)=>rank[x.st]-rank[y.st]);
+  return {list, primary: list.find(c=>c.st==='ok')||null, overAsset, p};
+}
+
+function today(){ const t=new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
+function summaryHTML(){
+  const c=candidates(), p=c.p, d=p.d, h=p.h;
+  const ag=age();
+  const row=(k,val)=>`<tr><td>${k}</td><td>${val}</td></tr>`;
+  const warns=activeNotes().filter(x=>(x.lv==='danger'||x.lv==='caution'||x.lv==='urgent')&&!x.nocount);
+  const got=A.__docs||{};
+  const exList=[['월세',p.ex.rent],['전세대출 이자',p.ex.jeonse],['의료비(증빙 있음)',p.ex.medical],['교육비',p.ex.edu]].filter(x=>x[1]>0);
+  const stLabel={ok:'검토 후보',low:'우선순위 낮음',no:'어려움'};
+  const cand=c.list.map((x,i)=>`<div class="cand ${x.st==='ok'?'ok':x.st==='no'?'no':''}">
+      <span class="st">${x===c.primary?'★ 1순위 ':''}${stLabel[x.st]}</span><b>${esc(x.name)}</b>
+      <ul>${x.no.map(t=>`<li class="n">✖ ${t}</li>`).join('')}${x.why.map(t=>`<li>✔ ${t}</li>`).join('')}${x.warn.map(t=>`<li>△ ${t}</li>`).join('')}</ul></div>`).join('');
+  const liqMsg = p.avail<=0 ? '가용소득 없음' :
+      p.liq<=p.t36 ? '36개월 변제로 청산가치 충족' :
+      p.liq<=p.t60 ? `변제기간 연장 필요 (약 ${p.months}개월)` : '60개월로도 청산가치 미달';
+  return `<div class="sheet">
+    <div class="shead"><h3>채무조정 상담 요약 <small style="font-size:.7em;color:var(--red)">(1차 참고용)</small></h3>
+      <span>상담일 ${today()}${A.staff?` · 상담 ${esc(A.staff)}`:''} · 기준값 ${CFG.year}년</span></div>
+    ${c.overAsset?`<div class="note danger" style="margin:6px 0">⛔ 재산 합계(약 ${man(p.a.gross)})가 채무 합계(약 ${man(d.total)})보다 많음 → 개인회생·파산 불가 가능성. 재산 처분·채권자 협의 안내</div>`:''}
+    ${URGENT()?'<div class="note urgent" style="margin:6px 0">🚨 긴급 사건 (압류·소송·경매·추심) — 금지·중지명령 검토</div>':''}
+    <div class="cols">
+      <div>
+        <h4>고객</h4><table>
+          ${row('이름', esc(A.name||'-'))}
+          ${row('출생연도 (나이)', n('birth_year')?`${n('birth_year')}년 (약 ${ag}세)`:'-')}
+          ${row('연락처', esc(A.phone||'-'))}
+          ${row('예상 관할', esc(A.court||'-'))}
+          ${row('연락 주의', v('secret')?'가족에게 비밀 — '+esc(A.secret_memo||''):'-')}
+        </table>
+        <h4>채무</h4><table>
+          ${row('<b>총 채무</b>', `<b>${man(d.total)}</b>`)}
+          ${row('담보 / 무담보', d.fromList?`${man(d.sec)} / ${man(d.uns)}`:'목록 미입력')}
+          ${row('채권자 수', d.fromList?d.count+'곳':'-')}
+          ${row('신복위 협약 / 비협약 / 확인', d.fromList?`${man(d.ccrsY)} / ${man(d.ccrsN)} / ${man(d.ccrsU)}`:'-')}
+          ${row('연체', esc(v('overdue')||'-'))}
+          ${row('최근 6개월 / 1년 신규', `${man(n('recent6'))} / ${man(n('recent12'))}`)}
+        </table>
+        <h4>재산</h4><table>
+          ${row('재산 합계 (시세)', man(p.a.gross))}
+          ${row('<b>대략적 청산가치</b>', `<b>${man(p.liq)}</b>`)}
+        </table>
+      </div>
+      <div>
+        <h4>소득·생계비 (월)</h4><table>
+          ${row('월 소득', v('has_income')==='없음'?'없음':man(p.inc))}
+          ${row('가구원 수', `${h.total}인${h.how?'<br><small style="font-weight:normal">'+esc(h.how)+'</small>':''}`)}
+          ${row('기준 생계비', comma(p.livingWon)+'원')}
+          ${row('추가 생계비', exList.length?exList.map(x=>`${x[0]} ${man(x[1])}`).join('<br>'):'없음')}
+          ${row('<b>예상 월 가용소득</b>', `<b>${man(p.avail)}</b>`)}
+        </table>
+        <h4>변제 예상</h4><table>
+          ${row('개인회생 36개월 총액', man(p.t36))}
+          ${row('개인회생 60개월 총액', man(p.t60))}
+          ${row('청산가치 비교', liqMsg)}
+          ${row('무담보 대비 변제율 (36개월)', p.uns>0?p.rate.toFixed(0)+'%':'-')}
+          ${row(`신복위 워크아웃 (감면 ${CFG.ccrs.reductionPct}%)`, p.ccrsBase>0?`총 ${man(p.ccrsPay)}<br>월 약 ${man(p.ccrsMonthly)} × ${CFG.ccrs.years*12}개월`:'-')}
+        </table>
+      </div>
+    </div>
+    <h4>검토 후보 절차</h4>${cand}
+    <h4>경고 사항</h4>${warns.length?`<ul class="wlist">${warns.map(x=>`<li>[STEP ${STEPS[Q[x.at].step].n}] ${x.text}</li>`).join('')}</ul>`:'<div>없음</div>'}
+    <h4>준비 서류</h4><ul class="docs">${docList().map(([nm])=>`<li>${got[nm]?'☑':'☐'} ${esc(nm)}</li>`).join('')}</ul>
+    ${A.cause_memo||A.final_memo?`<h4>메모</h4>${A.cause_memo?`<div class="memo">경위: ${esc(A.cause_memo)}</div>`:''}${A.final_memo?`<div class="memo">${esc(A.final_memo)}</div>`:''}`:''}
+    <div class="disc">※ 본 결과는 상담 내용을 바탕으로 자동 계산한 <u>1차 참고용</u>이며, 최종 판단은 변호사가 합니다. 법원(신용회복위원회)의 판단과 차이가 있을 수 있습니다.
+      생계비·청산가치는 대략치입니다 (면제재산 미반영, 가구원 수 소수는 비례 계산).</div>
+  </div>`;
+}
+function doPrint(){
+  $('#printRoot').innerHTML=summaryHTML();
+  const t=document.title;
+  document.title=`상담요약_${(A.name||'고객').replace(/[\\/:*?"<>|]/g,'')}_${today()}`;
+  window.print();
+  setTimeout(()=>{ document.title=t; },1000);
+}
+
+/* 준비 서류 자동 목록 */
+function docList(){
+  const L=[['주민등록등본·초본 (주소 변동 포함)'],['가족관계증명서'],['혼인관계증명서'],['채권자별 부채증명서'],
+           ['통장 거래내역 (최근 1년)'],['지방세 세목별 과세증명서'],['건강보험 자격득실확인서'],['소득금액증명']];
+  const add=(c,name,why)=>{ if(c) L.push([name,why]); };
+  add(has('income_type','급여(4대보험)'),'근로소득 원천징수영수증','급여');
+  add(has('income_type','급여(4대보험)'),'급여명세서 (최근)','급여');
+  add(has('income_type','급여(4대보험)'),'재직증명서','급여');
+  add(has('income_type','급여(4대보험)') && n('severance')>0,'퇴직금 예상액 확인서','퇴직금');
+  add(has('income_type','자영업')||has('income_type','프리랜서(3.3%)'),'사업자 소득자료 (사업자등록증, 종합소득세 신고서, 부가세 과세표준증명 등)','자영업·프리랜서');
+  add(has('income_type','일용직'),'일용근로 소득 자료 (근로내역확인서 등)','일용직');
+  add(has('income_type','연금'),'연금 수령 내역','연금');
+  add(v('has_income')==='없음','소득 없음 소명 자료 (변호사 확인)','소득 없음');
+  add(v('re_has')==='있음','부동산 등기부등본','부동산');
+  add(['전세','월세'].includes(v('deposit_type')),'임대차계약서','보증금');
+  add(v('car_has')==='있음','자동차등록원부','자동차');
+  add(n('insurance')>0||!!v('insurance_memo'),'보험 해약환급금 확인서','보험');
+  add(has('cause','주식·코인'),'증권·코인 거래내역','투자');
+  add(MARRIED(),'배우자 소득·재산 자료 (요청 시)','배우자');
+  add(v('marital')==='이혼' && (v('divorce_split')||'').startsWith('있음'),'재산분할 자료 (협의서·판결문)','이혼');
+  add(n('medical')>0,'진단서·의료비 영수증','의료비');
+  add(n('parents')>0,'부모 부양 소명 자료','부양');
+  add(URGENT(),'압류·소송·경매 관련 받은 서류 전부','긴급');
+  return L;
+}
+
+/* =====================================================================
+   6. 화면 그리기
+   ===================================================================== */
+const $=(s,el=document)=>el.querySelector(s);
+const $$=(s,el=document)=>Array.from(el.querySelectorAll(s));
+
+function helpBtn(key){ return key ? `<button type="button" class="help" data-help="${key}">💬 설명</button>` : ''; }
+
+function renderQ(q){
+  const id=q.id, val=A[id];
+  let body='';
+  switch(q.type){
+    case 'check':
+      body=`<label class="chk"><input type="checkbox" data-id="${id}" ${val?'checked':''}><span>${esc(q.label)}${q.required?' <span class="req">(필수)</span>':''}</span></label>`;
+      break;
+    case 'radio':
+      body=`<div class="opts">`+q.opts.map(o=>`<label class="opt"><input type="radio" name="r_${id}" data-id="${id}" value="${esc(o)}" ${val===o?'checked':''}><span>${esc(o)}</span></label>`).join('')+`</div>`;
+      break;
+    case 'multi':
+      body=`<div class="opts">`+q.opts.map(o=>`<label class="opt"><input type="checkbox" data-id="${id}" data-multi="1" value="${esc(o)}" ${(val||[]).includes(o)?'checked':''}><span>${esc(o)}</span></label>`).join('')+`</div>`;
+      break;
+    case 'text':
+      body=`<input type="${q.tel?'tel':'text'}" data-id="${id}" value="${esc(val||'')}" ${q.list?`list="${q.list}"`:''} autocomplete="off">`;
+      break;
+    case 'textarea':
+      body=`<textarea data-id="${id}">${esc(val||'')}</textarea>`;
+      break;
+    case 'number':
+      body=`<input type="number" inputmode="numeric" data-id="${id}" value="${esc(val==null?'':val)}" ${q.min!=null?`min="${q.min}"`:''} ${q.max!=null?`max="${q.max}"`:''}>`;
+      break;
+    case 'money':
+      body=`<div class="unit"><input type="number" inputmode="numeric" min="0" step="1" data-id="${id}" value="${esc(val==null?'':val)}"><span>만원</span></div><div class="hint" data-hint="${id}"></div>`;
+      break;
+    case 'date':
+      body=`<input type="date" data-id="${id}" value="${esc(val||'')}" max="2099-12-31">`;
+      break;
+    case 'computed':
+      body=`<div class="calc" data-calc="${id}"></div>`;
+      break;
+    case 'creditors':
+      body=`<div id="credList"></div><button type="button" class="add" id="btnAddCred">+ 채권자 추가</button>`;
+      break;
+  }
+  const showLabel = q.type!=='check';
+  return `<div class="q" data-q="${id}">
+    <div class="qhead">${showLabel?`<div class="qlabel">${esc(q.label)}${q.sub?`<br><small>${esc(q.sub)}</small>`:''}</div>`:'<div></div>'}${helpBtn(q.help)}</div>
+    <div class="qbody">${body}</div>
+    <div class="notes" data-notes="${id}"></div>
+  </div>`;
+}
+
+function renderAll(){
+  const courts=['서울회생법원','수원회생법원','부산회생법원','대전회생법원','대구회생법원','광주회생법원','의정부지방법원','인천지방법원','춘천지방법원','청주지방법원','울산지방법원','창원지방법원','전주지방법원','제주지방법원'];
+  $('#stepsBody').innerHTML =
+    `<datalist id="courts">${courts.map(c=>`<option value="${c}">`).join('')}</datalist>` +
+    STEPS.map((s,i)=>`<section class="step" data-step="${i}">
+      <div class="stephead"><h2>STEP ${s.n}. ${esc(s.title)}</h2>${helpBtn(s.help)}</div>
+      ${s.sub?`<p class="stepsub">${esc(s.sub)}</p>`:''}
+      ${i>0?'<div class="lockmsg" data-lock>STEP 0에서 개인정보 수집·이용 동의를 먼저 체크해야 진행할 수 있습니다.</div>':''}
+      ${s.qs.map(renderQ).join('')}
+    </section>`).join('');
+  $('#steps').innerHTML = STEPS.map((s,i)=>`<button type="button" data-go="${i}">${s.n}. ${esc(s.title)}</button>`).join('');
+  renderCreditors();
+}
+
+function renderCreditors(){
+  const box=$('#credList'); if(!box) return;
+  if(CRED.length===0){ box.innerHTML='<p style="color:var(--sub);margin:0 0 8px">아직 입력된 채권자가 없습니다. 아래 버튼으로 추가하세요.</p>'; return; }
+  box.innerHTML = CRED.map((c,i)=>{
+    const k=CCRS_OF[c.type];
+    return `<div class="cred">
+      <div class="credgrid">
+        <div class="full"><label>${i+1}. 채권자명</label><input type="text" data-c="${i}" data-f="name" value="${esc(c.name||'')}"></div>
+        <div><label>종류</label><select data-c="${i}" data-f="type"><option value="">선택</option>${CTYPES.map(t=>`<option ${c.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+        <div><label>금액 (만원)</label><input type="number" inputmode="numeric" min="0" data-c="${i}" data-f="amt" value="${esc(c.amt==null?'':c.amt)}"></div>
+      </div>
+      <div class="credrow2">
+        <label class="chk"><input type="checkbox" data-c="${i}" data-f="sec" ${c.sec?'checked':''}>담보 있음</label>
+        <label class="chk"><input type="checkbox" data-c="${i}" data-f="od" ${c.od?'checked':''}>연체 중</label>
+        <span data-cbadge="${i}">${k?`<span class="badge ${k}">${CCRS_LABEL[k]}</span>`:''}</span>
+        <span class="hint" data-chint="${i}">${num(c.amt)>0?man(c.amt):''}</span>
+        <button type="button" class="del" data-del="${i}">삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function calcHTML(id){
+  if(id==='debt_sum'){
+    const d=debts();
+    if(!d.fromList) return d.total>0 ? `<table><tr><td>총 채무 (대략 입력값)</td><td>${man(d.total)}</td></tr></table><div class="hint">채권자 목록을 입력하면 담보/무담보가 나뉘어 계산됩니다.</div>` : '<span style="color:var(--sub)">채권자 목록을 입력하면 자동으로 계산됩니다.</span>';
+    return `<table>
+      <tr><td>채권자 수</td><td>${d.count}곳</td></tr>
+      <tr><td>담보 채무 합계</td><td>${man(d.sec)}</td></tr>
+      <tr><td>무담보 채무 합계</td><td>${man(d.uns)}</td></tr>
+      <tr><td><b>총 채무</b></td><td>${man(d.total)}</td></tr>
+      <tr><td>└ 신복위 협약 / 대상 아님 / 확인 필요</td><td>${man(d.ccrsY)} / ${man(d.ccrsN)} / ${man(d.ccrsU)}</td></tr>
+    </table>` + (num(A.debt_rough)>0 && Math.abs(num(A.debt_rough)-d.total)>=100 ? `<div class="hint">※ 고객이 말한 대략 금액(${man(A.debt_rough)})과 목록 합계가 다릅니다.</div>`:'');
+  }
+  if(id==='household'){
+    const h=household();
+    return `<table>
+      <tr><td>본인</td><td>1명</td></tr>
+      ${h.spouse?`<tr><td>무소득 배우자</td><td>1명</td></tr>`:''}
+      ${h.kids?`<tr><td>미성년 자녀 ${h.kids}명 × 본인 몫 ${(h.ratio*100).toFixed(0)}%</td><td>${(h.kids*h.ratio).toFixed(1)}명</td></tr>`:''}
+      ${h.parents?`<tr><td>소득 없는 부모</td><td>${h.parents}명</td></tr>`:''}
+      <tr><td><b>가구원 수</b></td><td>${h.total}인</td></tr>
+    </table>${h.how?`<div class="hint">${esc(h.how)}</div>`:''}<div class="hint">※ 생계비 계산은 다음 제작 단계(결과 계산)에서 연결됩니다. 법원별 산정 방식은 변호사 확인.</div>`;
+  }
+  if(id==='asset_sum'){
+    const a=assets(), d=debts();
+    return `<table>${a.rows.filter(r=>r[1]>0).map(r=>`<tr><td>${r[0]}</td><td>${man(r[1])}</td></tr>`).join('') || '<tr><td style="color:var(--sub)">입력된 재산이 없습니다</td><td></td></tr>'}
+      <tr><td><b>재산 합계 (시세 기준)</b></td><td>${man(a.gross)}</td></tr>
+      <tr><td><b>대략적 청산가치</b> (담보 잔액 공제)</td><td>${man(a.liq)}</td></tr>
+      <tr><td>총 채무 (비교용)</td><td>${man(d.total)}</td></tr>
+    </table><div class="hint">※ 면제재산(소액 보증금·예금·보험 일부)은 반영하지 않은 대략치입니다.</div>`;
+  }
+  if(id==='result'){
+    return `<button type="button" class="printbtn" data-print="1">🖨 요약 1장 인쇄 / PDF 저장</button><button type="button" class="printbtn" data-xls="1">📊 엑셀 저장</button><button type="button" class="printbtn" style="background:#ffd54f;color:#000" data-save="1">💾 기록 저장</button>
+      <div style="color:var(--sub);font-size:.85rem">PDF 저장: 인쇄 창의 프린터(대상)에서 "PDF로 저장"을 선택하세요.</div>
+      <div style="margin-top:8px">${summaryHTML()}</div>`;
+  }
+  if(id==='avail_box'){
+    const p=plan();
+    return `<table>
+      <tr><td>월 소득</td><td>${v('has_income')==='없음'?'없음':man(p.inc)}</td></tr>
+      <tr><td>− 기준 생계비 (${p.h.total}인)</td><td>${comma(p.livingWon)}원</td></tr>
+      <tr><td>− 추가 생계비 (월세·전세이자·의료비(증빙)·교육비)</td><td>${man(p.extra)}</td></tr>
+      <tr><td><b>= 예상 월 가용소득</b></td><td><b>${man(p.avail)}</b></td></tr>
+    </table><div class="hint">※ 추가 생계비는 신청 예상분이며 인정 여부는 법원이 판단합니다. 기타 고정 지출은 계산에서 제외했습니다.</div>`;
+  }
+  if(id==='print2'){
+    return `<button type="button" class="printbtn" data-print="1">🖨 요약 1장 인쇄 / PDF 저장</button><button type="button" class="printbtn" data-xls="1">📊 엑셀 저장</button><button type="button" class="printbtn" style="background:#ffd54f;color:#000" data-save="1">💾 기록 저장</button>
+      <div class="hint">요약 내용은 STEP 11 화면에서 미리 볼 수 있습니다.</div>`;
+  }
+  if(id==='docs'){
+    const got=A.__docs||{};
+    return `<div class="doclist">${docList().map(([nm,why])=>`<label><input type="checkbox" data-doc="${esc(nm)}" ${got[nm]?'checked':''}><span>${esc(nm)} ${why?`<small>(${esc(why)})</small>`:''}</span></label>`).join('')}</div>`;
+  }
+  return '';
+}
+
+function activeNotes(){
+  const out=[];
+  NOTES.forEach(r=>{
+    if(!shown(r.at)) return;
+    let t=false; try{ t=r.t(); }catch(e){ t=false; }
+    if(t) out.push({at:r.at, lv:r.lv, text:t, nocount:r.nocount});
+  });
+  return out;
+}
+
+/* 전체 갱신: 분기(숨김) → 계산 → 경고 → 상단 표시 → 임시보관 */
+function refresh(){
+  // 1) 질문 숨김/표시
+  for(const id in Q){ const el=$(`[data-q="${id}"]`); if(el) el.classList.toggle('hidden', !shown(id)); }
+  // 2) 금액 읽기 도우미
+  $$('[data-hint]').forEach(el=>{ const k=num(A[el.dataset.hint]); el.textContent = k>0 ? '= '+man(k) : ''; });
+  // 3) 자동 계산 칸
+  $$('[data-calc]').forEach(el=>{ if(shown(el.dataset.calc)) el.innerHTML=calcHTML(el.dataset.calc); });
+  // 4) 경고·안내
+  const notes=activeNotes();
+  $$('[data-notes]').forEach(el=>el.innerHTML='');
+  const stepWarn=new Set();
+  notes.forEach(x=>{
+    const box=$(`[data-notes="${x.at}"]`); if(!box) return;
+    const pre={danger:'⛔ ',caution:'⚠ 주의: ',urgent:'',info:'ℹ '}[x.lv];
+    box.insertAdjacentHTML('beforeend',`<div class="note ${x.lv}">${pre}${x.text}</div>`);
+    if(x.lv!=='info' && !x.nocount) stepWarn.add(Q[x.at].step);
+  });
+  // 5) 상단 배지
+  const cnt=notes.filter(x=>(x.lv==='danger'||x.lv==='caution')&&!x.nocount).length;
+  $('#badgeWarn').textContent=`⚠ 경고 ${cnt}건`;
+  $('#badgeWarn').classList.toggle('hide', cnt===0);
+  $('#badgeUrgent').classList.toggle('hide', !URGENT());
+  const old = new Date().getFullYear() > CFG.year;
+  $('#badgeCfg').textContent = old ? `⚠ 기준값 ${CFG.year}년 — 갱신 필요` : `⚙ 기준값 ${CFG.year}`;
+  $('#badgeCfg').classList.toggle('old', old);
+  // 6) STEP 탭과 잠금
+  const locked=!A.consent;
+  $$('[data-lock]').forEach(el=>el.style.display=locked?'':'none');
+  $$('#steps button').forEach(b=>{
+    const i=+b.dataset.go, st=STEPS[i];
+    const vis=!st.showIf || st.showIf();
+    b.style.display = vis?'':'none';
+    b.disabled = locked && i>0;
+    b.classList.toggle('on', i===cur);
+    b.classList.toggle('hasw', stepWarn.has(i));
+  });
+  // 현재 STEP이 숨겨졌으면 다음으로
+  if(STEPS[cur].showIf && !STEPS[cur].showIf()) go(nextIdx(cur,1)??prevIdxSafe(), true);
+  updateNav();
+  updateStatus();
+  scheduleSave();
+}
+
+function visibleSteps(){ return STEPS.map((s,i)=>i).filter(i=>!STEPS[i].showIf||STEPS[i].showIf()); }
+function nextIdx(i,dir){ const vs=visibleSteps(); const p=vs.indexOf(i); if(p<0){ return vs.find(x=>dir>0?x>i:x<i) ?? null; } const k=vs[p+dir]; return k===undefined?null:k; }
+function prevIdxSafe(){ return 0; }
+function updateNav(){
+  const vs=visibleSteps(), p=Math.max(0,vs.indexOf(cur));
+  $('#prog').style.width = ((p+1)/vs.length*100).toFixed(1)+'%';
+  $('#btnPrev').disabled = nextIdx(cur,-1)===null;
+  const nx=nextIdx(cur,1);
+  $('#btnNext').disabled = nx===null || (!A.consent);
+  $('#btnNext').textContent = nx===null ? '마지막 단계' : '다음 ▶';
+}
+function go(i, silent){
+  if(i==null) return;
+  if(i>0 && !A.consent){ showMsg('진행할 수 없습니다', ['STEP 0에서 <b>개인정보 수집·이용 동의</b>를 먼저 체크하세요.']); i=0; }
+  cur=i;
+  $$('.step').forEach(s=>s.classList.toggle('on', +s.dataset.step===i));
+  $$('#steps button').forEach(b=>b.classList.toggle('on', +b.dataset.go===i));
+  const tab=$(`#steps button[data-go="${i}"]`); if(tab) tab.scrollIntoView({block:'nearest',inline:'center'});
+  if(!silent) window.scrollTo(0,0);
+  updateNav(); scheduleSave();
+}
+
+/* =====================================================================
+   7. 팝업
+   ===================================================================== */
+function showMsg(title, lines){
+  $('#modalBody').innerHTML=`<h3>${title}</h3><ul>${lines.map(l=>`<li>${l}</li>`).join('')}</ul>`;
+  $('#modal').classList.add('on'); $('#modalClose').focus();
+}
+function showHelp(key){
+  if(key.startsWith('faq')){ const f=FAQ[+key.slice(3)]; return showMsg(f[0],[esc(f[1])]); }
+  const h=HELP[key]; if(h) showMsg('💬 '+h[0], h[1]);
+}
+function showFaq(){
+  $('#modalBody').innerHTML='<h3>💬 자주 묻는 질문</h3>'+FAQ.map((f,i)=>`<button type="button" class="faq-q" data-faq="${i}">Q. ${esc(f[0])}</button><div class="faq-a" id="faqa${i}">${esc(f[1])}</div>`).join('');
+  $('#modal').classList.add('on');
+}
+function showWarnList(){
+  const L=activeNotes().filter(x=>(x.lv==='danger'||x.lv==='caution')&&!x.nocount);
+  $('#modalBody').innerHTML='<h3>⚠ 경고 목록</h3>'+L.map(x=>`<div class="note ${x.lv}" style="margin:8px 0;cursor:pointer" data-jump="${Q[x.at].step}">[STEP ${STEPS[Q[x.at].step].n}. ${esc(STEPS[Q[x.at].step].title)}] ${x.text}</div>`).join('')+'<p style="font-size:.9rem;color:var(--sub)">항목을 누르면 해당 STEP으로 이동합니다.</p>';
+  $('#modal').classList.add('on');
+}
+function closeModal(){ $('#modal').classList.remove('on'); $('#modal .box').classList.remove('wide'); }
+
+/* =====================================================================
+   8. 임시보관 (이 기기 브라우저 안에만)
+   ===================================================================== */
+let saveTimer=null;
+let curId=null;      // 저장된 상담 기록 번호 (저장 전이면 null)
+let dirty=false;     // 저장 후 바뀐 내용이 있는지
+let lastDraft=null;
+function hm(t){ return `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; }
+function updateStatus(){
+  const el=$('#saved');
+  if(isEmpty() && !curId){ el.textContent=''; return; }
+  el.textContent = (curId && !dirty) ? '💾 기록 저장됨' : `● 기록 저장 안 됨${lastDraft?` (임시보관 ${hm(lastDraft)})`:''}`;
+}
+function scheduleSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveDraft,400); }
+function isEmpty(){ return Object.keys(A).filter(k=>k!=='__docs').every(k=>A[k]===''||A[k]==null||A[k]===false||(Array.isArray(A[k])&&!A[k].length)) && CRED.length===0; }
+function saveDraft(){
+  if(isEmpty()) { updateStatus(); return; }
+  try{
+    localStorage.setItem(KEY.draft, JSON.stringify({A,CRED,cur,curId,dirty,savedAt:new Date().toISOString()}));
+    lastDraft=new Date();
+  }catch(e){ lastDraft=null; }
+  updateStatus();
+}
+function readDraft(){ try{ const s=localStorage.getItem(KEY.draft); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function clearDraft(){ try{ localStorage.removeItem(KEY.draft); }catch(e){} }
+function loadState(d){ A=d.A||{}; CRED=d.CRED||[]; cur=d.cur||0; curId=d.curId||null; dirty=!!d.dirty; }
+function resetAll(){ A={}; CRED=[]; cur=0; curId=null; dirty=false; lastDraft=null; clearDraft(); renderAll(); refresh(); go(0); updateStatus(); }
+
+/* =====================================================================
+   8-1. 상담 기록 저장·검색 (이 기기 브라우저 안에만)
+   ===================================================================== */
+function readRecs(){ try{ const s=localStorage.getItem(KEY.recs); const r=s?JSON.parse(s):[]; return Array.isArray(r)?r:[]; }catch(e){ return []; } }
+function writeRecs(r){ localStorage.setItem(KEY.recs, JSON.stringify(r)); }
+function newId(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast.tm); toast.tm=setTimeout(()=>t.classList.remove('on'),2500); }
+function withState(rec, fn){ const sA=A, sC=CRED; A=rec.A||{}; CRED=rec.CRED||[]; try{ return fn(); } finally { A=sA; CRED=sC; } }
+
+function saveRecord(){
+  if(isEmpty()) return showMsg('저장할 내용이 없습니다',['상담 내용을 입력한 뒤 저장하세요.']);
+  if(!A.name && !confirm('이름이 비어 있습니다. 이름 없이 저장할까요?')) return;
+  const recs=readRecs(), now=new Date().toISOString();
+  const i=curId ? recs.findIndex(r=>r.id===curId) : -1;
+  const rec={ id: i>=0?curId:newId(), created: i>=0?recs[i].created:now, updated: now,
+              A: JSON.parse(JSON.stringify(A)), CRED: JSON.parse(JSON.stringify(CRED)) };
+  if(i>=0) recs[i]=rec; else recs.push(rec);
+  try{ writeRecs(recs); }
+  catch(e){ return showMsg('⚠ 저장 실패',['브라우저 저장 공간이 부족합니다.','📂 상담 기록에서 <b>백업 파일 내보내기</b>를 한 뒤 오래된 기록을 삭제하세요.']); }
+  curId=rec.id; dirty=false; saveDraft();
+  toast(`💾 ${A.name||'이름 없음'} 상담을 저장했습니다`);
+}
+function recSummary(rec){
+  return withState(rec, ()=>{ const c=candidates(); const p=c.p;
+    return { total:p.d.total, inc:p.inc, avail:p.avail, primary:c.primary?c.primary.name.replace(/ \(.*\)$/,''):(c.overAsset?'재산>채무':'-'),
+             urgent:URGENT(), warns:activeNotes().filter(x=>(x.lv==='danger'||x.lv==='caution')&&!x.nocount).length }; });
+}
+function fmtDate(s){ if(!s) return '-'; const t=new Date(s); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')} ${hm(t)}`; }
+function showRecords(){
+  $('#modal .box').classList.add('wide');
+  $('#modalBody').innerHTML=`<h3>📂 상담 기록 <small style="font-size:.7em;color:var(--sub)">(이 기기에 저장된 기록)</small></h3>
+    <input type="text" id="recSearch" placeholder="이름·연락처·상담 직원·메모로 검색" autocomplete="off" style="max-width:none">
+    <div class="rectools">
+      <button type="button" id="btnExportAll">📊 검색 결과 엑셀로 저장</button>
+      <button type="button" id="btnBackup">⬇ 백업 파일 내보내기</button>
+      <button type="button" id="btnImport">⬆ 백업 파일 가져오기</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+    <div id="recList"></div>
+    <p class="hint">※ 기록은 이 기기의 브라우저 안에만 있습니다. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 <b>백업 파일 내보내기</b>를 하세요. 백업 파일에는 고객 개인정보가 들어 있으니 안전한 곳에 보관하세요.</p>`;
+  $('#modal').classList.add('on');
+  renderRecList('');
+  $('#recSearch').focus();
+}
+function filterRecs(q){
+  q=(q||'').trim().toLowerCase();
+  return readRecs().sort((a,b)=>(b.updated||'').localeCompare(a.updated||'')).filter(r=>{
+    if(!q) return true;
+    const a=r.A||{};
+    return [a.name,a.phone,a.staff,a.cause_memo,a.final_memo,a.urg_memo,a.court].some(x=>String(x||'').toLowerCase().includes(q));
+  });
+}
+function renderRecList(q){
+  const L=filterRecs(q), box=$('#recList'); if(!box) return;
+  if(!L.length){ box.innerHTML=`<p style="color:var(--sub)">${readRecs().length?'검색 결과가 없습니다.':'저장된 상담 기록이 없습니다. 상담 중 위쪽 <b>💾 저장</b> 버튼을 누르면 기록됩니다.'}</p>`; return; }
+  box.innerHTML=`<div class="hint" style="margin:6px 0">${L.length}건</div>`+L.map(r=>{
+    const s=recSummary(r), a=r.A||{};
+    return `<div class="rec ${r.id===curId?'cur':''}">
+      <div class="rmain"><b>${esc(a.name||'이름 없음')}</b> ${a.birth_year?`<small>(${esc(a.birth_year)}년생)</small>`:''} ${s.urgent?'<span class="badge n">긴급</span>':''} ${r.id===curId?'<span class="badge y">지금 보는 상담</span>':''}
+        <div class="rsub">${fmtDate(r.updated)} · ${esc(a.staff||'담당 미입력')} · ${esc(a.phone||'')}</div>
+        <div class="rsub">총채무 ${man(s.total)} · 가용소득 ${man(s.avail)} · 1순위 <b>${esc(s.primary)}</b>${s.warns?` · <span style="color:var(--red)">경고 ${s.warns}건</span>`:''}</div></div>
+      <div class="ract">
+        <button type="button" data-rload="${r.id}">불러오기</button>
+        <button type="button" data-rxls="${r.id}">엑셀</button>
+        <button type="button" class="d" data-rdel="${r.id}">삭제</button>
+      </div></div>`;
+  }).join('');
+}
+function loadRecord(id){
+  const r=readRecs().find(x=>x.id===id); if(!r) return;
+  if(dirty && !isEmpty() && !confirm('지금 화면의 상담에 저장하지 않은 내용이 있습니다.\n저장하지 않고 다른 기록을 불러올까요?')) return;
+  loadState({A:JSON.parse(JSON.stringify(r.A||{})), CRED:JSON.parse(JSON.stringify(r.CRED||[])), cur:0, curId:r.id, dirty:false});
+  renderAll(); refresh(); closeModal(); go(STEPS.length-2); saveDraft();
+  toast(`📂 ${r.A&&r.A.name||'이름 없음'} 상담을 불러왔습니다`);
+}
+function deleteRecord(id){
+  const recs=readRecs(), r=recs.find(x=>x.id===id); if(!r) return;
+  if(!confirm(`${r.A&&r.A.name||'이름 없음'} (${fmtDate(r.updated)}) 상담 기록을 삭제할까요?\n삭제하면 되돌릴 수 없습니다.`)) return;
+  writeRecs(recs.filter(x=>x.id!==id));
+  if(id===curId){ curId=null; dirty=true; saveDraft(); }
+  renderRecList($('#recSearch')?$('#recSearch').value:'');
+}
+
+/* ---------- 백업 ---------- */
+function download(name, blob){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000);
+}
+function exportBackup(){
+  const recs=readRecs();
+  if(!recs.length) return toast('저장된 기록이 없습니다');
+  const data={ app:'irc-consult-checklist', version:1, exportedAt:new Date().toISOString(), cfg:CFG, records:recs };
+  download(`상담백업_${today()}.json`, new Blob([JSON.stringify(data)],{type:'application/json'}));
+  toast(`⬇ 기록 ${recs.length}건을 백업 파일로 내보냈습니다`);
+}
+function importBackup(file){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    let data; try{ data=JSON.parse(fr.result); }catch(e){ return alert('백업 파일을 읽을 수 없습니다. (형식 오류)'); }
+    if(!data || data.app!=='irc-consult-checklist' || !Array.isArray(data.records)) return alert('이 프로그램의 백업 파일이 아닙니다.');
+    const recs=readRecs(); let add=0, upd=0, same=0;
+    data.records.forEach(r=>{
+      if(!r || !r.id || !r.A) return;
+      const i=recs.findIndex(x=>x.id===r.id);
+      if(i<0){ recs.push(r); add++; }
+      else if((r.updated||'')>(recs[i].updated||'')){ recs[i]=r; upd++; }
+      else same++;
+    });
+    try{ writeRecs(recs); }catch(e){ return alert('저장 공간이 부족해 가져오지 못했습니다.'); }
+    let msg=`새 기록 ${add}건 추가, ${upd}건 최신 내용으로 갱신, ${same}건은 이미 있음`;
+    if(data.cfg && confirm(`${msg}\n\n백업 파일에 기준값(${data.cfg.year}년)도 들어 있습니다. 기준값도 가져올까요?`)){
+      saveCfg(mergeCfg(data.cfg)); msg+=' / 기준값도 가져옴';
+    }
+    toast('⬆ '+msg);
+    renderRecList($('#recSearch')?$('#recSearch').value:'');
+  };
+  fr.readAsText(file,'utf-8');
+}
+
+/* =====================================================================
+   8-2. 엑셀(.xlsx) 만들기 — 외부 프로그램·인터넷 없이 브라우저에서 직접 생성
+   ===================================================================== */
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){ // 압축 없이(STORE) ZIP 만들기
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const u16=(v)=>[v&255,(v>>>8)&255], u32=(v)=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+  files.forEach(f=>{
+    const name=enc.encode(f.name), data=typeof f.data==='string'?enc.encode(f.data):f.data, crc=crc32(data);
+    const common=[...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)];
+    const local=new Uint8Array([...u32(0x04034b50),...common]);
+    parts.push(local,name,data);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...common,...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),name);
+    off+=local.length+name.length+data.length;
+  });
+  const cdSize=central.reduce((s,x)=>s+x.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cdSize),...u32(off),...u16(0)]);
+  return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xesc(s){ return String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function colName(i){ let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+// sheets: [{name, widths:[..], rows:[[cell,...],...], head:true}]  cell: 문자 / 숫자 / {v, s}
+function makeXlsx(sheets){
+  const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main', RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files=[];
+  files.push({name:'[Content_Types].xml', data:X+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`});
+  files.push({name:'_rels/.rels', data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RNS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`});
+  files.push({name:'xl/workbook.xml', data:X+`<workbook xmlns="${NS}" xmlns:r="${RNS}"><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(s.name.replace(/[\[\]:*?\/\\]/g,'').slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`});
+  files.push({name:'xl/_rels/workbook.xml.rels', data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${RNS}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${RNS}/styles" Target="styles.xml"/></Relationships>`});
+  // 스타일: 0 기본 / 1 굵게+배경 / 2 천단위 콤마 / 3 줄바꿈 / 4 콤마+소수 2자리
+  files.push({name:'xl/styles.xml', data:X+`<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`});
+  sheets.forEach((s,si)=>{
+    const rows=s.rows.map((row,ri)=>`<row r="${ri+1}">`+row.map((cell,ci)=>{
+      let val=cell, st=null;
+      if(cell && typeof cell==='object'){ val=cell.v; st=cell.s; }
+      if(ri===0 && s.head) st=1;
+      const ref=colName(ci)+(ri+1);
+      if(val===null||val===undefined||val==='') return st?`<c r="${ref}" s="${st}"/>`:'';
+      if(typeof val==='number' && isFinite(val)) return `<c r="${ref}" s="${st==null?(Number.isInteger(val)?2:4):st}"><v>${Math.round(val*100)/100}</v></c>`;
+      const str=String(val);
+      return `<c r="${ref}" t="inlineStr"${st!=null?` s="${st}"`:(str.includes('\n')?' s="3"':'')}><is><t xml:space="preserve">${xesc(str)}</t></is></c>`;
+    }).join('')+'</row>').join('');
+    const cols=(s.widths||[]).map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+    files.push({name:`xl/worksheets/sheet${si+1}.xml`, data:X+`<worksheet xmlns="${NS}">${s.head?'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>':''}${cols?`<cols>${cols}</cols>`:''}<sheetData>${rows}</sheetData></worksheet>`});
+  });
+  return zipStore(files);
+}
+function ansText(q){
+  const x=A[q.id];
+  if(x==null||x===''||(Array.isArray(x)&&!x.length)) return null;
+  if(q.type==='check') return x?'예':null;
+  if(Array.isArray(x)) return x.join(', ');
+  if(q.type==='money') return num(x);
+  if(q.type==='number') return num(x);
+  return String(x);
+}
+function consultSheets(){ // 현재 A, CRED 기준
+  const c=candidates(), p=c.p, d=p.d;
+  const stLabel={ok:'검토 후보',low:'우선순위 낮음',no:'어려움'};
+  const S=[['항목','값','비고']];
+  const r=(k,v,note)=>S.push([k,v,note||'']);
+  r('상담일', today()); r('상담 직원', A.staff||''); r('이름', A.name||''); r('출생연도', n('birth_year')||''); r('연락처', A.phone||''); r('예상 관할', A.court||'');
+  r('긴급 여부', URGENT()?'긴급':'');
+  r('총 채무 (만원)', d.total); r('담보 채무 (만원)', d.fromList?d.sec:'', d.fromList?'':'채권자 목록 미입력'); r('무담보 채무 (만원)', d.fromList?d.uns:'');
+  r('신복위 협약 채무 (만원)', d.fromList?d.ccrsY:''); r('비협약 채무 (만원)', d.fromList?d.ccrsN:''); r('협약 확인 필요 (만원)', d.fromList?d.ccrsU:'');
+  r('연체 단계', v('overdue')||'');
+  r('월 소득 (만원)', p.inc); r('가구원 수', p.h.total, p.h.how); r('기준 생계비 (원)', p.livingWon, `기준값 ${CFG.year}년`); r('추가 생계비 (만원)', p.extra);
+  r('예상 월 가용소득 (만원)', Math.round(p.avail*100)/100);
+  r('재산 합계 (만원)', p.a.gross); r('대략적 청산가치 (만원)', p.liq, '면제재산 미반영');
+  r('개인회생 36개월 총액 (만원)', Math.round(p.t36)); r('개인회생 60개월 총액 (만원)', Math.round(p.t60)); r('필요 변제기간 (개월)', p.months||'');
+  r(`신복위 변제 총액 (만원, 감면 ${CFG.ccrs.reductionPct}%)`, Math.round(p.ccrsPay)); r(`신복위 월 납입 (만원, ${CFG.ccrs.years*12}개월)`, Math.round(p.ccrsMonthly*100)/100);
+  S.push(['','','']);
+  S.push([{v:'검토 후보 절차',s:1},{v:'판단',s:1},{v:'사유',s:1}]);
+  c.list.forEach(x=>S.push([ (x===c.primary?'★ ':'')+x.name, stLabel[x.st], [...x.no.map(t=>'✖ '+t),...x.why.map(t=>'✔ '+t),...x.warn.map(t=>'△ '+t)].join('\n') ]));
+  S.push(['','','']);
+  S.push([{v:'경고 사항',s:1},{v:'',s:1},{v:'',s:1}]);
+  activeNotes().filter(x=>(x.lv==='danger'||x.lv==='caution'||x.lv==='urgent')&&!x.nocount).forEach(x=>S.push([`STEP ${STEPS[Q[x.at].step].n}`, x.text, '']));
+  S.push(['','','']);
+  S.push(['※ 1차 참고용이며 최종 판단은 변호사가 합니다. 법원의 판단과 차이가 있을 수 있습니다.','','']);
+  const CR=[['번호','채권자명','종류','금액 (만원)','담보','연체','신복위']];
+  CRED.forEach((x,i)=>CR.push([i+1, x.name||'', x.type||'', num(x.amt), x.sec?'담보':'', x.od?'연체':'', CCRS_LABEL[CCRS_OF[x.type]]||'']));
+  const AN=[['STEP','질문','답변']];
+  STEPS.forEach((st,si)=>{ if(st.showIf && !st.showIf()) return;
+    st.qs.forEach(q=>{ if(['computed','creditors'].includes(q.type) || !shown(q.id)) return; const t=ansText(q); if(t!==null) AN.push([`${st.n}. ${st.title}`, q.label, t]); }); });
+  const DC=[['준비 서류','사유','준비']];
+  docList().forEach(([nm,why])=>DC.push([nm, why||'공통', (A.__docs||{})[nm]?'완료':'']));
+  return [
+    {name:'요약', head:true, widths:[34,40,60], rows:S},
+    {name:'채권자', head:true, widths:[6,24,12,14,8,8,20], rows:CR},
+    {name:'상담 답변', head:true, widths:[18,46,50], rows:AN},
+    {name:'준비 서류', head:true, widths:[50,16,8], rows:DC}
+  ];
+}
+function exportOneXlsx(rec){
+  const run=()=>{ download(`상담_${(A.name||'고객').replace(/[\\/:*?"<>|]/g,'')}_${today()}.xlsx`, makeXlsx(consultSheets())); };
+  if(rec) withState(rec, run); else run();
+  toast('📊 엑셀 파일을 저장했습니다');
+}
+function exportAllXlsx(){
+  const L=filterRecs($('#recSearch')?$('#recSearch').value:'');
+  if(!L.length) return toast('저장할 기록이 없습니다');
+  const head=['저장일시','이름','출생연도','연락처','상담 직원','긴급','총 채무(만원)','담보(만원)','무담보(만원)','월 소득(만원)','가구원 수','월 가용소득(만원)','청산가치(만원)','1순위 검토 후보','경고 수','연체 단계','관할'];
+  const rows=[head];
+  L.forEach(r=>withState(r,()=>{ const c=candidates(), p=c.p, d=p.d;
+    rows.push([fmtDate(r.updated), A.name||'', n('birth_year')||'', A.phone||'', A.staff||'', URGENT()?'긴급':'', d.total, d.fromList?d.sec:'', d.fromList?d.uns:'', p.inc, p.h.total,
+      Math.round(p.avail*100)/100, p.liq, c.primary?c.primary.name:(c.overAsset?'재산>채무':''), activeNotes().filter(x=>(x.lv==='danger'||x.lv==='caution')&&!x.nocount).length, v('overdue')||'', A.court||'']); }));
+  download(`상담목록_${today()}.xlsx`, makeXlsx([{name:'상담 목록', head:true, widths:[17,10,9,15,10,6,13,11,11,11,9,14,12,30,7,11,14], rows}]));
+  toast(`📊 ${L.length}건을 엑셀로 저장했습니다`);
+}
+
+/* =====================================================================
+   8-3. 기준값 설정 화면
+   ===================================================================== */
+const CFG_FIELDS = [
+  ['적용 연도', [['year','기준값 적용 연도','년']]],
+  ['기준 생계비 (기준 중위소득 60%, 원)', [1,2,3,4,5,6].map(k=>[`living.${k}`,`${k}인 가구`,'원'])],
+  ['개인회생', [['rehabUnsecuredLimit','무담보 채무 한도','만원'],['rehabSecuredLimit','담보 채무 한도','만원'],['rehabBarYears','면책 후 개인회생 재신청 제한','년'],['bkBarYears','파산 면책 후 파산 재면책 제한','년']]],
+  ['신용회복위원회 개인워크아웃', [['ccrs.reductionPct','예상 감면율','%'],['ccrs.years','변제기간','년'],['ccrs.unsecuredLimit','무담보 한도','만원'],['ccrs.securedLimit','담보 한도','만원'],['ccrs.recent6Pct','최근 6개월 신규채무 제한','%'],['ccrs.phone','신복위 상담 전화','']]],
+  ['경고 기준', [['recentLoanPct','최근 1년 신규 대출 비중 경고','%'],['privateDebtPct','사채·지인 채무 비중 안내','%'],['divorceRecentYears','"최근 이혼" 판단 기준','년']]]
+];
+function getPath(o,p){ return p.split('.').reduce((x,k)=>x==null?x:x[k], o); }
+function setPath(o,p,val){ const ks=p.split('.'); let x=o; ks.slice(0,-1).forEach(k=>x=x[k]); x[ks[ks.length-1]]=val; }
+function showSettings(){
+  $('#modal .box').classList.add('wide');
+  $('#modalBody').innerHTML=`<h3>⚙ 기준값 설정</h3>
+    <p class="hint" style="font-size:.9rem">매년 1월(기준 중위소득 고시 후) 수정하세요. 이 기기에만 저장됩니다. 다른 기기에는 백업 파일 가져오기로 옮길 수 있습니다.</p>
+    ${CFG_FIELDS.map(([g,fs])=>`<fieldset class="cfgset"><legend>${g}</legend>${fs.map(([path,label,unit])=>{
+      const val=getPath(CFG,path), def=getPath(CFG_DEFAULT,path), isTxt=typeof def==='string';
+      return `<label class="cfgrow"><span>${label}</span><span class="unit"><input type="${isTxt?'text':'number'}" ${isTxt?'':'inputmode="decimal" step="any"'} data-cfg="${path}" value="${esc(val)}"><small>${unit}</small></span>
+        <small class="cfgdef">기본값 ${isTxt||path==='year'?esc(def):comma(def)}${unit?' '+unit:''}${path==='living.5'||path==='living.6'||path.startsWith('ccrs.')&&path.endsWith('Limit')?' (확인 필요)':''}</small></label>`; }).join('')}</fieldset>`).join('')}
+    <div class="rectools"><button type="button" id="btnCfgSave" class="main">저장</button><button type="button" id="btnCfgReset">기본값으로 되돌리기</button></div>`;
+  $('#modal').classList.add('on');
+}
+function saveCfgFromForm(){
+  const c=JSON.parse(JSON.stringify(CFG)), bad=[];
+  $$('[data-cfg]').forEach(el=>{
+    const p=el.dataset.cfg, def=getPath(CFG_DEFAULT,p);
+    if(typeof def==='string'){ setPath(c,p,el.value.trim()); return; }
+    const k=Number(el.value);
+    if(el.value==='' || !isFinite(k) || k<0) bad.push(el.closest('.cfgrow').querySelector('span').textContent);
+    else setPath(c,p,k);
+  });
+  if(bad.length) return alert('숫자를 확인하세요:\n- '+bad.join('\n- '));
+  if(c.ccrs.reductionPct>=100) return alert('감면율은 100% 미만이어야 합니다.');
+  if(c.ccrs.years<=0) return alert('변제기간은 0보다 커야 합니다.');
+  for(let k=2;k<=6;k++) if(c.living[k]<c.living[k-1]) return alert(`${k}인 생계비가 ${k-1}인보다 작습니다. 확인하세요.`);
+  saveCfg(c); closeModal(); toast('⚙ 기준값을 저장했습니다');
+}
+function saveCfg(c){
+  CFG=c;
+  try{ localStorage.setItem(KEY.cfg, JSON.stringify(c)); }catch(e){}
+  refresh();
+}
+
+/* =====================================================================
+   9. 입력 이벤트
+   ===================================================================== */
+function onInput(e){
+  const el=e.target;
+  if(el.dataset.id){
+    const id=el.dataset.id;
+    if(el.dataset.multi){
+      let arr=(A[id]||[]).slice();
+      if(el.checked){
+        if(el.value==='없음') arr=['없음']; else { arr=arr.filter(x=>x!=='없음'); if(!arr.includes(el.value)) arr.push(el.value); }
+      } else arr=arr.filter(x=>x!==el.value);
+      A[id]=arr;
+      // '없음' 선택 시 다른 항목 체크 해제 화면 반영
+      $$(`input[data-id="${id}"]`).forEach(x=>x.checked=arr.includes(x.value));
+    } else if(el.type==='checkbox') A[id]=el.checked;
+    else A[id]=el.value;
+    dirty=true; refresh(); return;
+  }
+  if(el.dataset.c!==undefined){
+    dirty=true;
+    const i=+el.dataset.c, f=el.dataset.f;
+    CRED[i][f] = el.type==='checkbox' ? el.checked : el.value;
+    if(f==='type'){ const k=CCRS_OF[el.value]; $(`[data-cbadge="${i}"]`).innerHTML = k?`<span class="badge ${k}">${CCRS_LABEL[k]}</span>`:''; }
+    if(f==='amt') $(`[data-chint="${i}"]`).textContent = num(el.value)>0?man(el.value):'';
+    refresh(); return;
+  }
+  if(el.dataset.doc!==undefined){
+    A.__docs=A.__docs||{}; A.__docs[el.dataset.doc]=el.checked; dirty=true; scheduleSave(); return;
+  }
+  if(el.id==='recSearch') return renderRecList(el.value);
+}
+document.addEventListener('change', e=>{ if(e.target.id==='importFile' && e.target.files[0]){ importBackup(e.target.files[0]); e.target.value=''; } });
+document.addEventListener('input', onInput);
+document.addEventListener('change', e=>{ if(e.target.type==='radio'||e.target.type==='checkbox'||e.target.tagName==='SELECT') onInput(e); });
+document.addEventListener('click', e=>{
+  const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.help) return showHelp(t.dataset.help);
+  if(t.dataset.print) return doPrint();
+  if(t.dataset.xls) return exportOneXlsx();
+  if(t.dataset.save) return saveRecord();
+  if(t.dataset.rload) return loadRecord(t.dataset.rload);
+  if(t.dataset.rdel) return deleteRecord(t.dataset.rdel);
+  if(t.dataset.rxls){ const r=readRecs().find(x=>x.id===t.dataset.rxls); if(r) exportOneXlsx(r); return; }
+  if(t.dataset.go!==undefined) return go(+t.dataset.go);
+  if(t.dataset.faq!==undefined) return $('#faqa'+t.dataset.faq).classList.toggle('on');
+  if(t.dataset.del!==undefined){
+    const i=+t.dataset.del;
+    if(confirm(`${i+1}번 채권자(${CRED[i].name||'이름 없음'})를 삭제할까요?`)){ CRED.splice(i,1); renderCreditors(); refresh(); }
+    return;
+  }
+  switch(t.id){
+    case 'btnAddCred': CRED.push({name:'',type:'',amt:'',sec:false,od:false}); renderCreditors(); refresh();
+      { const last=$$('#credList input[data-f="name"]').pop(); if(last) last.focus(); } break;
+    case 'btnNext': go(nextIdx(cur,1)); break;
+    case 'btnPrev': go(nextIdx(cur,-1)); break;
+    case 'btnFaq': showFaq(); break;
+    case 'badgeWarn': showWarnList(); break;
+    case 'modalClose': closeModal(); break;
+    case 'btnNew':
+      if(isEmpty()) { resetAll(); break; }
+      if(confirm(dirty||!curId ? '현재 상담에 기록으로 저장하지 않은 내용이 있습니다.\n지우고 새 상담을 시작할까요? (먼저 💾 저장을 누르면 보관됩니다)' : '현재 상담 화면을 비우고 새 상담을 시작할까요?\n(저장된 기록은 📂 상담 기록에 남아 있습니다)')) resetAll();
+      break;
+    case 'btnSave': saveRecord(); break;
+    case 'btnRecs': showRecords(); break;
+    case 'badgeCfg': showSettings(); break;
+    case 'btnCfgSave': saveCfgFromForm(); break;
+    case 'btnCfgReset': if(confirm('기준값을 프로그램 기본값(2026년)으로 되돌릴까요?')){ try{ localStorage.removeItem(KEY.cfg); }catch(e){} saveCfg(JSON.parse(JSON.stringify(CFG_DEFAULT))); showSettings(); toast('기본값으로 되돌렸습니다'); } break;
+    case 'btnBackup': exportBackup(); break;
+    case 'btnImport': $('#importFile').click(); break;
+    case 'btnExportAll': exportAllXlsx(); break;
+    case 'btnRestore': { const d=readDraft(); if(d){ loadState(d); renderAll(); refresh(); go(cur); } $('#restore').classList.remove('on'); } break;
+    case 'btnDiscard': if(confirm('임시보관된 상담을 지울까요?')){ clearDraft(); $('#restore').classList.remove('on'); } break;
+  }
+});
+document.addEventListener('click', e=>{
+  const j=e.target.closest('[data-jump]'); if(j){ closeModal(); go(+j.dataset.jump); }
+  if(e.target.id==='modal') closeModal();
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+/* =====================================================================
+   10. 시작
+   ===================================================================== */
+renderAll();
+refresh();
+go(0, true);
+(function(){
+  const d=readDraft();
+  if(d && d.A){
+    const when=d.savedAt?new Date(d.savedAt):null;
+    $('#restoreInfo').textContent = `(${d.A.name?d.A.name+' 님, ':''}${when?when.toLocaleString('ko-KR'):''})`;
+    $('#restore').classList.add('on');
+  }
+})();
+</script>
+</body>
+</html>
