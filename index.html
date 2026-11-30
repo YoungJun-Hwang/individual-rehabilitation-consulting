@@ -161,6 +161,26 @@ textarea{min-height:96px;max-width:100%}
 .sheet .disc{margin-top:10px;border:2px solid var(--red);border-radius:8px;padding:6px 10px;color:#8e1a1a;font-weight:bold;font-size:.88rem}
 .printbtn{display:inline-block;margin:0 8px 10px 0;border:none;background:var(--navy);color:#fff;border-radius:12px;padding:12px 22px;font-size:1.05rem;font-weight:bold}
 #printRoot{display:none}
+.pill.save{background:#ffd54f;color:#000;border-color:#ffd54f;font-weight:bold}
+#modal .box.wide{max-width:900px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;border-radius:10px;padding:12px 20px;font-size:1rem;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.on{opacity:.95}
+.rectools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.rectools button{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:8px 14px;font-size:.95rem}
+.rectools button.main{background:var(--navy);color:#fff;font-weight:bold;padding:10px 26px}
+.rec{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:1rem;line-height:1.5}
+.rec.cur{border:2px solid var(--green)}
+.rec .rmain{flex:1;min-width:0}
+.rec .rsub{font-size:.85rem;color:var(--sub)}
+.rec .ract{display:flex;flex-direction:column;gap:4px}
+.rec .ract button{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:8px;padding:4px 12px;font-size:.85rem}
+.rec .ract button.d{border-color:var(--red);color:var(--red)}
+.cfgset{border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:6px 14px 10px}
+.cfgset legend{font-weight:bold;color:var(--navy);padding:0 6px;font-size:1rem}
+.cfgrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px dashed #e3e7ee;font-size:1rem}
+.cfgrow .unit input{max-width:180px;min-height:40px;padding:6px 10px}
+.cfgrow .cfgdef{grid-column:1/-1;color:var(--sub);font-size:.8rem}
+@media (max-width:640px){ .rec{flex-direction:column;align-items:stretch} .rec .ract{flex-direction:row} .cfgrow{grid-template-columns:1fr} }
 @media print{
   @page{size:A4;margin:9mm}
   html{font-size:9pt}
@@ -193,8 +213,10 @@ textarea{min-height:96px;max-width:100%}
     <h1>개인회생·신용회복 상담 체크리스트</h1>
     <span id="badgeUrgent" class="pill urgent hide">🚨 긴급</span>
     <button id="badgeWarn" class="pill warn hide" type="button">⚠ 경고 0건</button>
-    <span id="badgeCfg" class="pill">기준값 2026</span>
+    <button id="badgeCfg" class="pill" type="button" title="기준값 설정">⚙ 기준값 2026</button>
     <button id="btnFaq" class="pill" type="button">💬 자주 묻는 질문</button>
+    <button id="btnSave" class="pill save" type="button">💾 저장</button>
+    <button id="btnRecs" class="pill" type="button">📂 상담 기록</button>
     <button id="btnNew" class="pill" type="button">🗋 새 상담</button>
     <span id="saved"></span>
   </div>
@@ -221,6 +243,7 @@ textarea{min-height:96px;max-width:100%}
 
 <div id="modal" role="dialog" aria-modal="true"><div class="box"><div id="modalBody"></div><button class="close" type="button" id="modalClose">닫기</button></div></div>
 <div id="printRoot"></div>
+<div id="toast" role="status"></div>
 
 <script>
 'use strict';
@@ -248,12 +271,19 @@ const CFG_DEFAULT = {
     phone: '1600-5500 / 1375'
   }
 };
-const KEY = { draft: 'irc_consult_draft_v1', cfg: 'irc_consult_cfg_v1' };
-function loadCfg(){
-  try{ const s = localStorage.getItem(KEY.cfg); if(s) return Object.assign({}, CFG_DEFAULT, JSON.parse(s)); }catch(e){}
-  return CFG_DEFAULT;
+const KEY = { draft: 'irc_consult_draft_v1', cfg: 'irc_consult_cfg_v1', recs: 'irc_consult_records_v1' };
+function mergeCfg(s){ // 저장된 값 + 빠진 항목은 기본값으로
+  const d=JSON.parse(JSON.stringify(CFG_DEFAULT));
+  if(!s || typeof s!=='object') return d;
+  const c=Object.assign(d, s, { ccrs: Object.assign(d.ccrs, s.ccrs||{}) });
+  if(!Array.isArray(c.living) || c.living.length<7) c.living=CFG_DEFAULT.living.slice();
+  return c;
 }
-const CFG = loadCfg();
+function loadCfg(){
+  try{ const s = localStorage.getItem(KEY.cfg); if(s) return mergeCfg(JSON.parse(s)); }catch(e){}
+  return mergeCfg(null);
+}
+let CFG = loadCfg();
 
 /* =====================================================================
    2. 고객 설명 문구 (💬설명 버튼)
@@ -512,7 +542,7 @@ const NOTES = [
      if(d.uns>CFG.rehabUnsecuredLimit) m.push(`무담보 채무 ${man(d.uns)} > 한도 ${man(CFG.rehabUnsecuredLimit)}`);
      if(d.sec>CFG.rehabSecuredLimit) m.push(`담보 채무 ${man(d.sec)} > 한도 ${man(CFG.rehabSecuredLimit)}`);
      return m.length>0 && m.join(', ')+' → 개인회생 불가 (일반회생 검토)'; }},
- {at:'debt_sum', lv:'caution', t:()=>{ const d=debts(); return !d.fromList && d.total>CFG.rehabUnsecuredLimit && '총 채무가 10억 원을 넘습니다. 채권자 목록을 입력해 담보/무담보 한도를 확인하세요.'; }},
+ {at:'debt_sum', lv:'caution', t:()=>{ const d=debts(); return !d.fromList && d.total>CFG.rehabUnsecuredLimit && `총 채무가 ${man(CFG.rehabUnsecuredLimit)}을 넘습니다. 채권자 목록을 입력해 담보/무담보 한도를 확인하세요.`; }},
  {at:'creditors', lv:'info', t:()=>{ const d=debts(); if(!d.fromList) return false; const p=d.priv/d.total*100;
      return p>=CFG.privateDebtPct && `사채·지인 채무 비중 ${p.toFixed(0)}% → 신복위는 협약 금융회사 채무만 조정 → 개인회생이 유리할 수 있음`; }},
  {at:'creditors', lv:'info', t:()=>{ const d=debts(); return d.fromList && d.tax>0 && '세금·4대보험 채무는 신복위 조정 대상이 아니며, 회생에서도 탕감되지 않습니다(비면책).'; }},
@@ -669,8 +699,8 @@ function candidates(){
   // 개인회생
   if(yR!==null && yR<CFG.rehabBarYears) R.no.push(`개인회생 면책 후 ${CFG.rehabBarYears}년 이내`);
   if(yB!==null && yB<CFG.rehabBarYears) R.no.push(`파산 면책 후 ${CFG.rehabBarYears}년 이내`);
-  if(d.fromList && d.uns>CFG.rehabUnsecuredLimit) R.no.push('무담보 채무 한도(10억) 초과 → 일반회생 검토');
-  if(d.fromList && d.sec>CFG.rehabSecuredLimit) R.no.push('담보 채무 한도(15억) 초과 → 일반회생 검토');
+  if(d.fromList && d.uns>CFG.rehabUnsecuredLimit) R.no.push(`무담보 채무 한도(${man(CFG.rehabUnsecuredLimit)}) 초과 → 일반회생 검토`);
+  if(d.fromList && d.sec>CFG.rehabSecuredLimit) R.no.push(`담보 채무 한도(${man(CFG.rehabSecuredLimit)}) 초과 → 일반회생 검토`);
   if(overAsset) R.no.push('재산 합계 > 채무 합계');
   if(incYN==='없음') R.no.push('소득 없음');
   else if(incYN==='있음' && p.avail<=0) R.no.push(`월 가용소득 없음 (소득 ${man(p.inc)} ≤ 생계비 ${man(p.living+p.extra)})`);
@@ -945,8 +975,8 @@ function calcHTML(id){
     </table><div class="hint">※ 면제재산(소액 보증금·예금·보험 일부)은 반영하지 않은 대략치입니다.</div>`;
   }
   if(id==='result'){
-    return `<button type="button" class="printbtn" data-print="1">🖨 요약 1장 인쇄 / PDF 저장</button>
-      <span style="color:var(--sub);font-size:.85rem">PDF 저장: 인쇄 창의 프린터(대상)에서 "PDF로 저장"을 선택하세요.</span>
+    return `<button type="button" class="printbtn" data-print="1">🖨 요약 1장 인쇄 / PDF 저장</button><button type="button" class="printbtn" data-xls="1">📊 엑셀 저장</button><button type="button" class="printbtn" style="background:#ffd54f;color:#000" data-save="1">💾 기록 저장</button>
+      <div style="color:var(--sub);font-size:.85rem">PDF 저장: 인쇄 창의 프린터(대상)에서 "PDF로 저장"을 선택하세요.</div>
       <div style="margin-top:8px">${summaryHTML()}</div>`;
   }
   if(id==='avail_box'){
@@ -959,7 +989,7 @@ function calcHTML(id){
     </table><div class="hint">※ 추가 생계비는 신청 예상분이며 인정 여부는 법원이 판단합니다. 기타 고정 지출은 계산에서 제외했습니다.</div>`;
   }
   if(id==='print2'){
-    return `<button type="button" class="printbtn" data-print="1">🖨 요약 1장 인쇄 / PDF 저장</button>
+    return `<button type="button" class="printbtn" data-print="1">🖨 요약 1장 인쇄 / PDF 저장</button><button type="button" class="printbtn" data-xls="1">📊 엑셀 저장</button><button type="button" class="printbtn" style="background:#ffd54f;color:#000" data-save="1">💾 기록 저장</button>
       <div class="hint">요약 내용은 STEP 11 화면에서 미리 볼 수 있습니다.</div>`;
   }
   if(id==='docs'){
@@ -1003,7 +1033,7 @@ function refresh(){
   $('#badgeWarn').classList.toggle('hide', cnt===0);
   $('#badgeUrgent').classList.toggle('hide', !URGENT());
   const old = new Date().getFullYear() > CFG.year;
-  $('#badgeCfg').textContent = old ? `⚠ 기준값 ${CFG.year}년 — 갱신 필요` : `기준값 ${CFG.year}`;
+  $('#badgeCfg').textContent = old ? `⚠ 기준값 ${CFG.year}년 — 갱신 필요` : `⚙ 기준값 ${CFG.year}`;
   $('#badgeCfg').classList.toggle('old', old);
   // 6) STEP 탭과 잠금
   const locked=!A.consent;
@@ -1019,6 +1049,7 @@ function refresh(){
   // 현재 STEP이 숨겨졌으면 다음으로
   if(STEPS[cur].showIf && !STEPS[cur].showIf()) go(nextIdx(cur,1)??prevIdxSafe(), true);
   updateNav();
+  updateStatus();
   scheduleSave();
 }
 
@@ -1064,25 +1095,311 @@ function showWarnList(){
   $('#modalBody').innerHTML='<h3>⚠ 경고 목록</h3>'+L.map(x=>`<div class="note ${x.lv}" style="margin:8px 0;cursor:pointer" data-jump="${Q[x.at].step}">[STEP ${STEPS[Q[x.at].step].n}. ${esc(STEPS[Q[x.at].step].title)}] ${x.text}</div>`).join('')+'<p style="font-size:.9rem;color:var(--sub)">항목을 누르면 해당 STEP으로 이동합니다.</p>';
   $('#modal').classList.add('on');
 }
-function closeModal(){ $('#modal').classList.remove('on'); }
+function closeModal(){ $('#modal').classList.remove('on'); $('#modal .box').classList.remove('wide'); }
 
 /* =====================================================================
    8. 임시보관 (이 기기 브라우저 안에만)
    ===================================================================== */
 let saveTimer=null;
+let curId=null;      // 저장된 상담 기록 번호 (저장 전이면 null)
+let dirty=false;     // 저장 후 바뀐 내용이 있는지
+let lastDraft=null;
+function hm(t){ return `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; }
+function updateStatus(){
+  const el=$('#saved');
+  if(isEmpty() && !curId){ el.textContent=''; return; }
+  el.textContent = (curId && !dirty) ? '💾 기록 저장됨' : `● 기록 저장 안 됨${lastDraft?` (임시보관 ${hm(lastDraft)})`:''}`;
+}
 function scheduleSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveDraft,400); }
 function isEmpty(){ return Object.keys(A).filter(k=>k!=='__docs').every(k=>A[k]===''||A[k]==null||A[k]===false||(Array.isArray(A[k])&&!A[k].length)) && CRED.length===0; }
 function saveDraft(){
-  if(isEmpty()) return;
+  if(isEmpty()) { updateStatus(); return; }
   try{
-    localStorage.setItem(KEY.draft, JSON.stringify({A,CRED,cur,savedAt:new Date().toISOString()}));
-    const t=new Date(); $('#saved').textContent=`임시보관 ✓ ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
-  }catch(e){ $('#saved').textContent='⚠ 임시보관 실패 (브라우저 저장 공간 확인)'; }
+    localStorage.setItem(KEY.draft, JSON.stringify({A,CRED,cur,curId,dirty,savedAt:new Date().toISOString()}));
+    lastDraft=new Date();
+  }catch(e){ lastDraft=null; }
+  updateStatus();
 }
 function readDraft(){ try{ const s=localStorage.getItem(KEY.draft); return s?JSON.parse(s):null; }catch(e){ return null; } }
 function clearDraft(){ try{ localStorage.removeItem(KEY.draft); }catch(e){} }
-function loadState(d){ A=d.A||{}; CRED=d.CRED||[]; cur=d.cur||0; }
-function resetAll(){ A={}; CRED=[]; cur=0; clearDraft(); renderAll(); refresh(); go(0); $('#saved').textContent=''; }
+function loadState(d){ A=d.A||{}; CRED=d.CRED||[]; cur=d.cur||0; curId=d.curId||null; dirty=!!d.dirty; }
+function resetAll(){ A={}; CRED=[]; cur=0; curId=null; dirty=false; lastDraft=null; clearDraft(); renderAll(); refresh(); go(0); updateStatus(); }
+
+/* =====================================================================
+   8-1. 상담 기록 저장·검색 (이 기기 브라우저 안에만)
+   ===================================================================== */
+function readRecs(){ try{ const s=localStorage.getItem(KEY.recs); const r=s?JSON.parse(s):[]; return Array.isArray(r)?r:[]; }catch(e){ return []; } }
+function writeRecs(r){ localStorage.setItem(KEY.recs, JSON.stringify(r)); }
+function newId(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast.tm); toast.tm=setTimeout(()=>t.classList.remove('on'),2500); }
+function withState(rec, fn){ const sA=A, sC=CRED; A=rec.A||{}; CRED=rec.CRED||[]; try{ return fn(); } finally { A=sA; CRED=sC; } }
+
+function saveRecord(){
+  if(isEmpty()) return showMsg('저장할 내용이 없습니다',['상담 내용을 입력한 뒤 저장하세요.']);
+  if(!A.name && !confirm('이름이 비어 있습니다. 이름 없이 저장할까요?')) return;
+  const recs=readRecs(), now=new Date().toISOString();
+  const i=curId ? recs.findIndex(r=>r.id===curId) : -1;
+  const rec={ id: i>=0?curId:newId(), created: i>=0?recs[i].created:now, updated: now,
+              A: JSON.parse(JSON.stringify(A)), CRED: JSON.parse(JSON.stringify(CRED)) };
+  if(i>=0) recs[i]=rec; else recs.push(rec);
+  try{ writeRecs(recs); }
+  catch(e){ return showMsg('⚠ 저장 실패',['브라우저 저장 공간이 부족합니다.','📂 상담 기록에서 <b>백업 파일 내보내기</b>를 한 뒤 오래된 기록을 삭제하세요.']); }
+  curId=rec.id; dirty=false; saveDraft();
+  toast(`💾 ${A.name||'이름 없음'} 상담을 저장했습니다`);
+}
+function recSummary(rec){
+  return withState(rec, ()=>{ const c=candidates(); const p=c.p;
+    return { total:p.d.total, inc:p.inc, avail:p.avail, primary:c.primary?c.primary.name.replace(/ \(.*\)$/,''):(c.overAsset?'재산>채무':'-'),
+             urgent:URGENT(), warns:activeNotes().filter(x=>(x.lv==='danger'||x.lv==='caution')&&!x.nocount).length }; });
+}
+function fmtDate(s){ if(!s) return '-'; const t=new Date(s); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')} ${hm(t)}`; }
+function showRecords(){
+  $('#modal .box').classList.add('wide');
+  $('#modalBody').innerHTML=`<h3>📂 상담 기록 <small style="font-size:.7em;color:var(--sub)">(이 기기에 저장된 기록)</small></h3>
+    <input type="text" id="recSearch" placeholder="이름·연락처·상담 직원·메모로 검색" autocomplete="off" style="max-width:none">
+    <div class="rectools">
+      <button type="button" id="btnExportAll">📊 검색 결과 엑셀로 저장</button>
+      <button type="button" id="btnBackup">⬇ 백업 파일 내보내기</button>
+      <button type="button" id="btnImport">⬆ 백업 파일 가져오기</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+    <div id="recList"></div>
+    <p class="hint">※ 기록은 이 기기의 브라우저 안에만 있습니다. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 <b>백업 파일 내보내기</b>를 하세요. 백업 파일에는 고객 개인정보가 들어 있으니 안전한 곳에 보관하세요.</p>`;
+  $('#modal').classList.add('on');
+  renderRecList('');
+  $('#recSearch').focus();
+}
+function filterRecs(q){
+  q=(q||'').trim().toLowerCase();
+  return readRecs().sort((a,b)=>(b.updated||'').localeCompare(a.updated||'')).filter(r=>{
+    if(!q) return true;
+    const a=r.A||{};
+    return [a.name,a.phone,a.staff,a.cause_memo,a.final_memo,a.urg_memo,a.court].some(x=>String(x||'').toLowerCase().includes(q));
+  });
+}
+function renderRecList(q){
+  const L=filterRecs(q), box=$('#recList'); if(!box) return;
+  if(!L.length){ box.innerHTML=`<p style="color:var(--sub)">${readRecs().length?'검색 결과가 없습니다.':'저장된 상담 기록이 없습니다. 상담 중 위쪽 <b>💾 저장</b> 버튼을 누르면 기록됩니다.'}</p>`; return; }
+  box.innerHTML=`<div class="hint" style="margin:6px 0">${L.length}건</div>`+L.map(r=>{
+    const s=recSummary(r), a=r.A||{};
+    return `<div class="rec ${r.id===curId?'cur':''}">
+      <div class="rmain"><b>${esc(a.name||'이름 없음')}</b> ${a.birth_year?`<small>(${esc(a.birth_year)}년생)</small>`:''} ${s.urgent?'<span class="badge n">긴급</span>':''} ${r.id===curId?'<span class="badge y">지금 보는 상담</span>':''}
+        <div class="rsub">${fmtDate(r.updated)} · ${esc(a.staff||'담당 미입력')} · ${esc(a.phone||'')}</div>
+        <div class="rsub">총채무 ${man(s.total)} · 가용소득 ${man(s.avail)} · 1순위 <b>${esc(s.primary)}</b>${s.warns?` · <span style="color:var(--red)">경고 ${s.warns}건</span>`:''}</div></div>
+      <div class="ract">
+        <button type="button" data-rload="${r.id}">불러오기</button>
+        <button type="button" data-rxls="${r.id}">엑셀</button>
+        <button type="button" class="d" data-rdel="${r.id}">삭제</button>
+      </div></div>`;
+  }).join('');
+}
+function loadRecord(id){
+  const r=readRecs().find(x=>x.id===id); if(!r) return;
+  if(dirty && !isEmpty() && !confirm('지금 화면의 상담에 저장하지 않은 내용이 있습니다.\n저장하지 않고 다른 기록을 불러올까요?')) return;
+  loadState({A:JSON.parse(JSON.stringify(r.A||{})), CRED:JSON.parse(JSON.stringify(r.CRED||[])), cur:0, curId:r.id, dirty:false});
+  renderAll(); refresh(); closeModal(); go(STEPS.length-2); saveDraft();
+  toast(`📂 ${r.A&&r.A.name||'이름 없음'} 상담을 불러왔습니다`);
+}
+function deleteRecord(id){
+  const recs=readRecs(), r=recs.find(x=>x.id===id); if(!r) return;
+  if(!confirm(`${r.A&&r.A.name||'이름 없음'} (${fmtDate(r.updated)}) 상담 기록을 삭제할까요?\n삭제하면 되돌릴 수 없습니다.`)) return;
+  writeRecs(recs.filter(x=>x.id!==id));
+  if(id===curId){ curId=null; dirty=true; saveDraft(); }
+  renderRecList($('#recSearch')?$('#recSearch').value:'');
+}
+
+/* ---------- 백업 ---------- */
+function download(name, blob){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000);
+}
+function exportBackup(){
+  const recs=readRecs();
+  if(!recs.length) return toast('저장된 기록이 없습니다');
+  const data={ app:'irc-consult-checklist', version:1, exportedAt:new Date().toISOString(), cfg:CFG, records:recs };
+  download(`상담백업_${today()}.json`, new Blob([JSON.stringify(data)],{type:'application/json'}));
+  toast(`⬇ 기록 ${recs.length}건을 백업 파일로 내보냈습니다`);
+}
+function importBackup(file){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    let data; try{ data=JSON.parse(fr.result); }catch(e){ return alert('백업 파일을 읽을 수 없습니다. (형식 오류)'); }
+    if(!data || data.app!=='irc-consult-checklist' || !Array.isArray(data.records)) return alert('이 프로그램의 백업 파일이 아닙니다.');
+    const recs=readRecs(); let add=0, upd=0, same=0;
+    data.records.forEach(r=>{
+      if(!r || !r.id || !r.A) return;
+      const i=recs.findIndex(x=>x.id===r.id);
+      if(i<0){ recs.push(r); add++; }
+      else if((r.updated||'')>(recs[i].updated||'')){ recs[i]=r; upd++; }
+      else same++;
+    });
+    try{ writeRecs(recs); }catch(e){ return alert('저장 공간이 부족해 가져오지 못했습니다.'); }
+    let msg=`새 기록 ${add}건 추가, ${upd}건 최신 내용으로 갱신, ${same}건은 이미 있음`;
+    if(data.cfg && confirm(`${msg}\n\n백업 파일에 기준값(${data.cfg.year}년)도 들어 있습니다. 기준값도 가져올까요?`)){
+      saveCfg(mergeCfg(data.cfg)); msg+=' / 기준값도 가져옴';
+    }
+    toast('⬆ '+msg);
+    renderRecList($('#recSearch')?$('#recSearch').value:'');
+  };
+  fr.readAsText(file,'utf-8');
+}
+
+/* =====================================================================
+   8-2. 엑셀(.xlsx) 만들기 — 외부 프로그램·인터넷 없이 브라우저에서 직접 생성
+   ===================================================================== */
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){ // 압축 없이(STORE) ZIP 만들기
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const u16=(v)=>[v&255,(v>>>8)&255], u32=(v)=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+  files.forEach(f=>{
+    const name=enc.encode(f.name), data=typeof f.data==='string'?enc.encode(f.data):f.data, crc=crc32(data);
+    const common=[...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)];
+    const local=new Uint8Array([...u32(0x04034b50),...common]);
+    parts.push(local,name,data);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...common,...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),name);
+    off+=local.length+name.length+data.length;
+  });
+  const cdSize=central.reduce((s,x)=>s+x.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cdSize),...u32(off),...u16(0)]);
+  return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xesc(s){ return String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function colName(i){ let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+// sheets: [{name, widths:[..], rows:[[cell,...],...], head:true}]  cell: 문자 / 숫자 / {v, s}
+function makeXlsx(sheets){
+  const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main', RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files=[];
+  files.push({name:'[Content_Types].xml', data:X+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`});
+  files.push({name:'_rels/.rels', data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RNS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`});
+  files.push({name:'xl/workbook.xml', data:X+`<workbook xmlns="${NS}" xmlns:r="${RNS}"><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(s.name.replace(/[\[\]:*?\/\\]/g,'').slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`});
+  files.push({name:'xl/_rels/workbook.xml.rels', data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${RNS}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${RNS}/styles" Target="styles.xml"/></Relationships>`});
+  // 스타일: 0 기본 / 1 굵게+배경 / 2 천단위 콤마 / 3 줄바꿈 / 4 콤마+소수 2자리
+  files.push({name:'xl/styles.xml', data:X+`<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`});
+  sheets.forEach((s,si)=>{
+    const rows=s.rows.map((row,ri)=>`<row r="${ri+1}">`+row.map((cell,ci)=>{
+      let val=cell, st=null;
+      if(cell && typeof cell==='object'){ val=cell.v; st=cell.s; }
+      if(ri===0 && s.head) st=1;
+      const ref=colName(ci)+(ri+1);
+      if(val===null||val===undefined||val==='') return st?`<c r="${ref}" s="${st}"/>`:'';
+      if(typeof val==='number' && isFinite(val)) return `<c r="${ref}" s="${st==null?(Number.isInteger(val)?2:4):st}"><v>${Math.round(val*100)/100}</v></c>`;
+      const str=String(val);
+      return `<c r="${ref}" t="inlineStr"${st!=null?` s="${st}"`:(str.includes('\n')?' s="3"':'')}><is><t xml:space="preserve">${xesc(str)}</t></is></c>`;
+    }).join('')+'</row>').join('');
+    const cols=(s.widths||[]).map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+    files.push({name:`xl/worksheets/sheet${si+1}.xml`, data:X+`<worksheet xmlns="${NS}">${s.head?'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>':''}${cols?`<cols>${cols}</cols>`:''}<sheetData>${rows}</sheetData></worksheet>`});
+  });
+  return zipStore(files);
+}
+function ansText(q){
+  const x=A[q.id];
+  if(x==null||x===''||(Array.isArray(x)&&!x.length)) return null;
+  if(q.type==='check') return x?'예':null;
+  if(Array.isArray(x)) return x.join(', ');
+  if(q.type==='money') return num(x);
+  if(q.type==='number') return num(x);
+  return String(x);
+}
+function consultSheets(){ // 현재 A, CRED 기준
+  const c=candidates(), p=c.p, d=p.d;
+  const stLabel={ok:'검토 후보',low:'우선순위 낮음',no:'어려움'};
+  const S=[['항목','값','비고']];
+  const r=(k,v,note)=>S.push([k,v,note||'']);
+  r('상담일', today()); r('상담 직원', A.staff||''); r('이름', A.name||''); r('출생연도', n('birth_year')||''); r('연락처', A.phone||''); r('예상 관할', A.court||'');
+  r('긴급 여부', URGENT()?'긴급':'');
+  r('총 채무 (만원)', d.total); r('담보 채무 (만원)', d.fromList?d.sec:'', d.fromList?'':'채권자 목록 미입력'); r('무담보 채무 (만원)', d.fromList?d.uns:'');
+  r('신복위 협약 채무 (만원)', d.fromList?d.ccrsY:''); r('비협약 채무 (만원)', d.fromList?d.ccrsN:''); r('협약 확인 필요 (만원)', d.fromList?d.ccrsU:'');
+  r('연체 단계', v('overdue')||'');
+  r('월 소득 (만원)', p.inc); r('가구원 수', p.h.total, p.h.how); r('기준 생계비 (원)', p.livingWon, `기준값 ${CFG.year}년`); r('추가 생계비 (만원)', p.extra);
+  r('예상 월 가용소득 (만원)', Math.round(p.avail*100)/100);
+  r('재산 합계 (만원)', p.a.gross); r('대략적 청산가치 (만원)', p.liq, '면제재산 미반영');
+  r('개인회생 36개월 총액 (만원)', Math.round(p.t36)); r('개인회생 60개월 총액 (만원)', Math.round(p.t60)); r('필요 변제기간 (개월)', p.months||'');
+  r(`신복위 변제 총액 (만원, 감면 ${CFG.ccrs.reductionPct}%)`, Math.round(p.ccrsPay)); r(`신복위 월 납입 (만원, ${CFG.ccrs.years*12}개월)`, Math.round(p.ccrsMonthly*100)/100);
+  S.push(['','','']);
+  S.push([{v:'검토 후보 절차',s:1},{v:'판단',s:1},{v:'사유',s:1}]);
+  c.list.forEach(x=>S.push([ (x===c.primary?'★ ':'')+x.name, stLabel[x.st], [...x.no.map(t=>'✖ '+t),...x.why.map(t=>'✔ '+t),...x.warn.map(t=>'△ '+t)].join('\n') ]));
+  S.push(['','','']);
+  S.push([{v:'경고 사항',s:1},{v:'',s:1},{v:'',s:1}]);
+  activeNotes().filter(x=>(x.lv==='danger'||x.lv==='caution'||x.lv==='urgent')&&!x.nocount).forEach(x=>S.push([`STEP ${STEPS[Q[x.at].step].n}`, x.text, '']));
+  S.push(['','','']);
+  S.push(['※ 1차 참고용이며 최종 판단은 변호사가 합니다. 법원의 판단과 차이가 있을 수 있습니다.','','']);
+  const CR=[['번호','채권자명','종류','금액 (만원)','담보','연체','신복위']];
+  CRED.forEach((x,i)=>CR.push([i+1, x.name||'', x.type||'', num(x.amt), x.sec?'담보':'', x.od?'연체':'', CCRS_LABEL[CCRS_OF[x.type]]||'']));
+  const AN=[['STEP','질문','답변']];
+  STEPS.forEach((st,si)=>{ if(st.showIf && !st.showIf()) return;
+    st.qs.forEach(q=>{ if(['computed','creditors'].includes(q.type) || !shown(q.id)) return; const t=ansText(q); if(t!==null) AN.push([`${st.n}. ${st.title}`, q.label, t]); }); });
+  const DC=[['준비 서류','사유','준비']];
+  docList().forEach(([nm,why])=>DC.push([nm, why||'공통', (A.__docs||{})[nm]?'완료':'']));
+  return [
+    {name:'요약', head:true, widths:[34,40,60], rows:S},
+    {name:'채권자', head:true, widths:[6,24,12,14,8,8,20], rows:CR},
+    {name:'상담 답변', head:true, widths:[18,46,50], rows:AN},
+    {name:'준비 서류', head:true, widths:[50,16,8], rows:DC}
+  ];
+}
+function exportOneXlsx(rec){
+  const run=()=>{ download(`상담_${(A.name||'고객').replace(/[\\/:*?"<>|]/g,'')}_${today()}.xlsx`, makeXlsx(consultSheets())); };
+  if(rec) withState(rec, run); else run();
+  toast('📊 엑셀 파일을 저장했습니다');
+}
+function exportAllXlsx(){
+  const L=filterRecs($('#recSearch')?$('#recSearch').value:'');
+  if(!L.length) return toast('저장할 기록이 없습니다');
+  const head=['저장일시','이름','출생연도','연락처','상담 직원','긴급','총 채무(만원)','담보(만원)','무담보(만원)','월 소득(만원)','가구원 수','월 가용소득(만원)','청산가치(만원)','1순위 검토 후보','경고 수','연체 단계','관할'];
+  const rows=[head];
+  L.forEach(r=>withState(r,()=>{ const c=candidates(), p=c.p, d=p.d;
+    rows.push([fmtDate(r.updated), A.name||'', n('birth_year')||'', A.phone||'', A.staff||'', URGENT()?'긴급':'', d.total, d.fromList?d.sec:'', d.fromList?d.uns:'', p.inc, p.h.total,
+      Math.round(p.avail*100)/100, p.liq, c.primary?c.primary.name:(c.overAsset?'재산>채무':''), activeNotes().filter(x=>(x.lv==='danger'||x.lv==='caution')&&!x.nocount).length, v('overdue')||'', A.court||'']); }));
+  download(`상담목록_${today()}.xlsx`, makeXlsx([{name:'상담 목록', head:true, widths:[17,10,9,15,10,6,13,11,11,11,9,14,12,30,7,11,14], rows}]));
+  toast(`📊 ${L.length}건을 엑셀로 저장했습니다`);
+}
+
+/* =====================================================================
+   8-3. 기준값 설정 화면
+   ===================================================================== */
+const CFG_FIELDS = [
+  ['적용 연도', [['year','기준값 적용 연도','년']]],
+  ['기준 생계비 (기준 중위소득 60%, 원)', [1,2,3,4,5,6].map(k=>[`living.${k}`,`${k}인 가구`,'원'])],
+  ['개인회생', [['rehabUnsecuredLimit','무담보 채무 한도','만원'],['rehabSecuredLimit','담보 채무 한도','만원'],['rehabBarYears','면책 후 개인회생 재신청 제한','년'],['bkBarYears','파산 면책 후 파산 재면책 제한','년']]],
+  ['신용회복위원회 개인워크아웃', [['ccrs.reductionPct','예상 감면율','%'],['ccrs.years','변제기간','년'],['ccrs.unsecuredLimit','무담보 한도','만원'],['ccrs.securedLimit','담보 한도','만원'],['ccrs.recent6Pct','최근 6개월 신규채무 제한','%'],['ccrs.phone','신복위 상담 전화','']]],
+  ['경고 기준', [['recentLoanPct','최근 1년 신규 대출 비중 경고','%'],['privateDebtPct','사채·지인 채무 비중 안내','%'],['divorceRecentYears','"최근 이혼" 판단 기준','년']]]
+];
+function getPath(o,p){ return p.split('.').reduce((x,k)=>x==null?x:x[k], o); }
+function setPath(o,p,val){ const ks=p.split('.'); let x=o; ks.slice(0,-1).forEach(k=>x=x[k]); x[ks[ks.length-1]]=val; }
+function showSettings(){
+  $('#modal .box').classList.add('wide');
+  $('#modalBody').innerHTML=`<h3>⚙ 기준값 설정</h3>
+    <p class="hint" style="font-size:.9rem">매년 1월(기준 중위소득 고시 후) 수정하세요. 이 기기에만 저장됩니다. 다른 기기에는 백업 파일 가져오기로 옮길 수 있습니다.</p>
+    ${CFG_FIELDS.map(([g,fs])=>`<fieldset class="cfgset"><legend>${g}</legend>${fs.map(([path,label,unit])=>{
+      const val=getPath(CFG,path), def=getPath(CFG_DEFAULT,path), isTxt=typeof def==='string';
+      return `<label class="cfgrow"><span>${label}</span><span class="unit"><input type="${isTxt?'text':'number'}" ${isTxt?'':'inputmode="decimal" step="any"'} data-cfg="${path}" value="${esc(val)}"><small>${unit}</small></span>
+        <small class="cfgdef">기본값 ${isTxt||path==='year'?esc(def):comma(def)}${unit?' '+unit:''}${path==='living.5'||path==='living.6'||path.startsWith('ccrs.')&&path.endsWith('Limit')?' (확인 필요)':''}</small></label>`; }).join('')}</fieldset>`).join('')}
+    <div class="rectools"><button type="button" id="btnCfgSave" class="main">저장</button><button type="button" id="btnCfgReset">기본값으로 되돌리기</button></div>`;
+  $('#modal').classList.add('on');
+}
+function saveCfgFromForm(){
+  const c=JSON.parse(JSON.stringify(CFG)), bad=[];
+  $$('[data-cfg]').forEach(el=>{
+    const p=el.dataset.cfg, def=getPath(CFG_DEFAULT,p);
+    if(typeof def==='string'){ setPath(c,p,el.value.trim()); return; }
+    const k=Number(el.value);
+    if(el.value==='' || !isFinite(k) || k<0) bad.push(el.closest('.cfgrow').querySelector('span').textContent);
+    else setPath(c,p,k);
+  });
+  if(bad.length) return alert('숫자를 확인하세요:\n- '+bad.join('\n- '));
+  if(c.ccrs.reductionPct>=100) return alert('감면율은 100% 미만이어야 합니다.');
+  if(c.ccrs.years<=0) return alert('변제기간은 0보다 커야 합니다.');
+  for(let k=2;k<=6;k++) if(c.living[k]<c.living[k-1]) return alert(`${k}인 생계비가 ${k-1}인보다 작습니다. 확인하세요.`);
+  saveCfg(c); closeModal(); toast('⚙ 기준값을 저장했습니다');
+}
+function saveCfg(c){
+  CFG=c;
+  try{ localStorage.setItem(KEY.cfg, JSON.stringify(c)); }catch(e){}
+  refresh();
+}
 
 /* =====================================================================
    9. 입력 이벤트
@@ -1101,9 +1418,10 @@ function onInput(e){
       $$(`input[data-id="${id}"]`).forEach(x=>x.checked=arr.includes(x.value));
     } else if(el.type==='checkbox') A[id]=el.checked;
     else A[id]=el.value;
-    refresh(); return;
+    dirty=true; refresh(); return;
   }
   if(el.dataset.c!==undefined){
+    dirty=true;
     const i=+el.dataset.c, f=el.dataset.f;
     CRED[i][f] = el.type==='checkbox' ? el.checked : el.value;
     if(f==='type'){ const k=CCRS_OF[el.value]; $(`[data-cbadge="${i}"]`).innerHTML = k?`<span class="badge ${k}">${CCRS_LABEL[k]}</span>`:''; }
@@ -1111,15 +1429,22 @@ function onInput(e){
     refresh(); return;
   }
   if(el.dataset.doc!==undefined){
-    A.__docs=A.__docs||{}; A.__docs[el.dataset.doc]=el.checked; scheduleSave(); return;
+    A.__docs=A.__docs||{}; A.__docs[el.dataset.doc]=el.checked; dirty=true; scheduleSave(); return;
   }
+  if(el.id==='recSearch') return renderRecList(el.value);
 }
+document.addEventListener('change', e=>{ if(e.target.id==='importFile' && e.target.files[0]){ importBackup(e.target.files[0]); e.target.value=''; } });
 document.addEventListener('input', onInput);
 document.addEventListener('change', e=>{ if(e.target.type==='radio'||e.target.type==='checkbox'||e.target.tagName==='SELECT') onInput(e); });
 document.addEventListener('click', e=>{
   const t=e.target.closest('button'); if(!t) return;
   if(t.dataset.help) return showHelp(t.dataset.help);
   if(t.dataset.print) return doPrint();
+  if(t.dataset.xls) return exportOneXlsx();
+  if(t.dataset.save) return saveRecord();
+  if(t.dataset.rload) return loadRecord(t.dataset.rload);
+  if(t.dataset.rdel) return deleteRecord(t.dataset.rdel);
+  if(t.dataset.rxls){ const r=readRecs().find(x=>x.id===t.dataset.rxls); if(r) exportOneXlsx(r); return; }
   if(t.dataset.go!==undefined) return go(+t.dataset.go);
   if(t.dataset.faq!==undefined) return $('#faqa'+t.dataset.faq).classList.toggle('on');
   if(t.dataset.del!==undefined){
@@ -1135,7 +1460,18 @@ document.addEventListener('click', e=>{
     case 'btnFaq': showFaq(); break;
     case 'badgeWarn': showWarnList(); break;
     case 'modalClose': closeModal(); break;
-    case 'btnNew': if(confirm('현재 상담 내용을 모두 지우고 새 상담을 시작할까요?\n(지운 내용은 되돌릴 수 없습니다)')) resetAll(); break;
+    case 'btnNew':
+      if(isEmpty()) { resetAll(); break; }
+      if(confirm(dirty||!curId ? '현재 상담에 기록으로 저장하지 않은 내용이 있습니다.\n지우고 새 상담을 시작할까요? (먼저 💾 저장을 누르면 보관됩니다)' : '현재 상담 화면을 비우고 새 상담을 시작할까요?\n(저장된 기록은 📂 상담 기록에 남아 있습니다)')) resetAll();
+      break;
+    case 'btnSave': saveRecord(); break;
+    case 'btnRecs': showRecords(); break;
+    case 'badgeCfg': showSettings(); break;
+    case 'btnCfgSave': saveCfgFromForm(); break;
+    case 'btnCfgReset': if(confirm('기준값을 프로그램 기본값(2026년)으로 되돌릴까요?')){ try{ localStorage.removeItem(KEY.cfg); }catch(e){} saveCfg(JSON.parse(JSON.stringify(CFG_DEFAULT))); showSettings(); toast('기본값으로 되돌렸습니다'); } break;
+    case 'btnBackup': exportBackup(); break;
+    case 'btnImport': $('#importFile').click(); break;
+    case 'btnExportAll': exportAllXlsx(); break;
     case 'btnRestore': { const d=readDraft(); if(d){ loadState(d); renderAll(); refresh(); go(cur); } $('#restore').classList.remove('on'); } break;
     case 'btnDiscard': if(confirm('임시보관된 상담을 지울까요?')){ clearDraft(); $('#restore').classList.remove('on'); } break;
   }
