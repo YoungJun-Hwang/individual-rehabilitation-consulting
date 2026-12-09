@@ -50,6 +50,16 @@ main{max-width:980px;margin:0 auto;padding:0 16px 120px}
 
 .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
 .q.hidden{display:none}
+.qmain{min-width:0}
+.qwhy{margin-top:12px;background:#f6f8fb;border-left:4px solid #9fb6d3;border-radius:8px;padding:8px 12px;font-size:.9rem;color:#3c4a5c;line-height:1.6}
+.qwhy summary{cursor:pointer;font-weight:bold;color:var(--navy2);font-size:.88rem}
+.qwhy div{margin-top:6px;word-break:keep-all}
+@media (min-width:860px){
+  .q.haswhy:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start}
+  .q.haswhy .qwhy{margin-top:0}
+  .q.haswhy .qwhy summary{pointer-events:none;list-style:none}
+  .q.haswhy .qwhy summary::-webkit-details-marker{display:none}
+}
 .qhead{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
 .qlabel{font-weight:bold;font-size:1.05rem}
 .qlabel small{font-weight:normal;color:var(--sub);font-size:.85rem}
@@ -995,6 +1005,103 @@ function docList(){
 const $=(s,el=document)=>el.querySelector(s);
 const $$=(s,el=document)=>Array.from(el.querySelectorAll(s));
 
+// 질문 오른쪽 "💡 묻는 이유" (상담 스크립트 기준). 고객이 "왜 물어보세요?" 하면 풀어서 설명합니다.
+const LIQ_WHY = '청산가치(지금 재산을 다 팔면 되는 금액)보다 많이 갚아야 해서, 재산 규모가 매달 갚을 금액에 영향을 줍니다. 숨긴 재산이 나중에 드러나면 기각되거나 면책이 취소될 수 있습니다.';
+const SP_WHY = '배우자 명의 재산은 원칙적으로 청산가치에 넣지 않지만, 법원이 자료를 요구하거나 쟁점이 되는 경우가 있어 미리 파악해 둡니다.';
+const BIZ_WHY = '자영업자는 신고소득이 아니라 실제 영업소득으로 변제금을 계산합니다. 매출·경비 자료로 소득을 입증합니다.';
+const RECENT_WHY = '신청 직전에 늘어난 빚은 법원이 사용처를 자세히 묻습니다. 갚을 생각 없이 빌린 것으로 보이면 불리해서 사용처 자료를 미리 준비해야 합니다.';
+const WHY = {
+  consent: '고객 개인정보를 받기 전에 꼭 동의를 받아야 합니다. 말씀하신 내용은 상담 목적 외에는 쓰이지 않는다고 안내합니다.',
+  route: '고객이 잘못 알고 있는 부분(예: "빚이 다 없어진다")을 미리 파악해 기대치를 맞춥니다. 광고 유입 경로 확인에도 씁니다.',
+  staff: '누가 상담했는지 남겨 두어야 변호사 검토 때 바로 물어볼 수 있습니다.',
+  name: '기본 식별 정보입니다. 결과 안내와 다음 연락에 씁니다.',
+  phone: '변호사 검토 후 결과를 안내하고 다음 일정을 잡을 때 씁니다.',
+  birth_year: '나이는 정년까지 남은 기간, 변제기간 동안 소득이 이어질지 판단할 때 참고합니다. 만 30세 미만이나 65세 이상이면 변제기간 단축 대상이 될 수 있습니다. 주민등록번호는 받지 않습니다.',
+  addr_reg: '개인회생은 원칙적으로 주소지 관할 회생법원(지방법원)에 신청합니다. 사는 곳에 따라 사건을 맡는 법원이 정해집니다.',
+  addr_same: '주소와 실거주지가 다르면 관할과 서류 준비가 달라집니다.',
+  work_addr: '영업소득자는 주된 영업소 소재지 법원에도 신청할 수 있어 관할 판단에 참고합니다. 최종 관할은 변호사가 확인합니다.',
+  court: '법원마다 변제기간 단축, 투자 손실 반영 같은 기준이 달라 결과 판단에 영향을 줍니다.',
+  contact_time: '가족 몰래 진행을 원하는 경우가 많아 연락 시간대를 맞춥니다.',
+  secret: '가족 몰래 진행을 원하는지 확인합니다. 우편물 수령 주소, 연락 시간대 등 진행 방식에 영향을 줍니다.',
+  urg_garnish: '압류가 진행 중이면 신청과 함께 금지·중지명령을 서둘러야 할 수 있어 변호사에게 바로 알려야 합니다.',
+  urg_suit: '지급명령·소송은 대응 기한이 있습니다. 강제집행으로 이어지기 전에 신청 시기를 정해야 합니다.',
+  urg_auction: '경매가 진행 중이면 담보물을 지킬 수 있는지와 신청 시기를 서둘러 판단해야 합니다.',
+  urg_illegal: '불법 추심·사채 협박은 회생과 별도로 대응할 수 있어 증거 보관부터 안내합니다.',
+  urg_memo: '받은 서류의 종류·날짜·사건번호가 있어야 변호사가 바로 대응할 수 있습니다.',
+  hist_rehab: '개인회생 면책이 확정된 날로부터 5년이 지나야 다시 신청할 수 있는 등 재신청 제한이 있습니다. 예전 사건이 기각·폐지됐다면 그 이유도 물어봅니다.',
+  hist_rehab_fail_reason: '같은 사유가 반복되면 다시 기각될 위험이 커서, 이번 신청에서 무엇을 보완할지 정하는 데 씁니다.',
+  hist_bk: '파산 면책 후 일정 기간 안에는 개인회생·파산 신청이 제한되어 면책 날짜를 확인합니다.',
+  hist_ccrs: '진행 중인 제도가 있으면 개인회생으로 갈아탈지, 그대로 유지할지 비교가 필요합니다.',
+  hist_fund: '이전 채무조정 이력은 지금 진행 중인 제도와의 관계, 채권자 목록 작성에 영향을 줍니다.',
+  debt_rough: '개인회생은 무담보채무 10억 원 이하, 담보채무 15억 원 이하일 때 신청할 수 있습니다. 둘은 따로 판단하고, 하나라도 넘으면 일반회생을 검토해야 합니다.',
+  creditors: '채권자 목록을 만들기 위한 기초 자료입니다. 목록에서 빠진 빚은 나중에 면책되지 않을 수 있어서, 대부업·사채·가족·지인 빚은 따로 한 번 더 묻습니다. 담보대출은 담보물로 먼저 정리되고 남는 부분만 회생 채무가 됩니다.',
+  guar_given: '보증채무도 채권자 목록에 넣어야 하는 빚입니다. 주채무자가 잘 갚고 있어도 빠뜨리면 안 됩니다.',
+  guarantor: '고객이 신청하면 채권자가 보증인에게 대신 갚으라고 할 수 있어, 가족 보증인이 있으면 미리 알려야 합니다.',
+  overdue: '지급불능 상태인지 판단하고 다른 절차가 맞는지 봅니다. 신복위 워크아웃은 연체 90일 이상이 기준이고, 개인회생은 연체가 없어도 신청할 수 있습니다.',
+  recent6: RECENT_WHY,
+  recent12: RECENT_WHY,
+  unexplained_amt: '사용처를 설명하지 못하면 그 금액이 청산가치에 더해져 갚을 금액이 늘 수 있습니다.',
+  arrears: '세금과 공과금은 면책되지 않고 다른 빚보다 먼저 갚아야 합니다. 금액이 크면 월 변제금 설계가 달라집니다. 벌금·양육비 등도 면책되지 않습니다.',
+  cause: '"빚이 처음 생긴 계기"와 "갚을 수 없게 된 이유"가 법원에 낼 진술서의 핵심입니다. 투자·도박은 "법원이 꼭 묻는 항목이라 모든 분께 여쭤보는 것"이라고 먼저 말하고 묻습니다.',
+  invest_loss: '투자 채무도 개인회생은 가능하지만, 법원에 따라 손실금을 청산가치에 넣기도 해 변호사가 먼저 알아야 합니다. 거래내역으로 드러나는 경우가 많아 숨기면 더 불리합니다.',
+  invest_balance: '남아 있는 잔고는 재산이라 청산가치에 들어갑니다.',
+  gamble_amt: '도박 채무도 신청은 가능하지만 쓴 돈이 청산가치에 더해지거나 변제기간 단축에서 빠질 수 있어 변호사가 먼저 알아야 합니다.',
+  cause_memo: '진술서의 뼈대가 됩니다. 원인을 시간 순서로 잡고 연체 시점과 이야기가 맞는지 봅니다. 사기 피해는 고소·소송 자료가 있으면 증빙으로 씁니다.',
+  has_income: '개인회생은 계속·반복적인 수입이 있어야 신청할 수 있습니다. 정규직이 아니어도 됩니다. 소득이 생계비에 못 미치면 개인파산이 맞을 수 있으나 이 판단은 변호사가 합니다.',
+  ill: '일하기 어려운 사정이 있으면 개인회생보다 개인파산을 검토할 수 있습니다.',
+  severe_disabled: '중증장애인은 변제기간을 최단 24개월로 줄일 수 있는 대상입니다(법원별 기준).',
+  income_type: '고용 형태에 따라 소득 증빙 서류가 달라집니다. 4대보험이 없거나 현금 수입이면 통장 입금 내역, 사실확인서 등으로 소득을 입증해야 합니다.',
+  income_month: '월 변제금은 대략 "월 소득 − 법원 인정 생계비"로 정해집니다.',
+  income_year: '상여금은 연간으로 나눠 반영되는 경우가 많아 빠뜨리면 계산이 틀어집니다. 최근 1년 소득이 크게 바뀌었으면 산정 방식과 신청 시점을 변호사와 상의합니다.',
+  tenure: '변제기간 내내 소득이 이어질지 판단합니다. 최근 취업했어도 재직이 확인되면 신청할 수 있습니다.',
+  job_change: '퇴사·이직으로 소득이 바뀌면 변제금과 신청 시점이 달라집니다. 이직 후에는 새 직장 급여명세서가 필요합니다.',
+  biz_kind: '업종과 사업자등록 여부에 따라 소득 증빙 서류(소득금액증명원 등)가 달라집니다.',
+  biz_reg: '사업자등록이 없으면 통장 입금 내역 등 다른 방법으로 소득을 입증해야 합니다.',
+  biz_sales: BIZ_WHY, biz_cost: BIZ_WHY, biz_net: BIZ_WHY,
+  severance: '일반 퇴직금은 예상액의 일부(1/2)가 재산으로 잡히고, 퇴직연금은 보통 제외됩니다. 가입 방식을 확인합니다.',
+  other_income: '임대료·부업·가족 지원금도 소득으로 반영될 수 있어 빠뜨리면 계산이 틀어집니다.',
+  marital: '생계비 산정 가구원 수와 배우자 소득 반영 여부를 판단합니다. 배우자 명의 재산이 쟁점이 되는 경우도 있습니다.',
+  divorce_date: '신청 직전 이혼은 재산을 빼돌린 것으로 의심받을 수 있어 시기를 확인합니다.',
+  divorce_split: '재산분할로 재산을 넘겨준 경우 그 금액이 청산가치에 더해질 수 있어 내용을 확인합니다.',
+  child_support: '양육비는 면책되지 않는 채무이고, 지급 중이면 지출로, 받는 중이면 소득으로 검토됩니다.',
+  spouse_income_yn: '배우자에게 소득이 있으면 자녀 부양을 나눠서 보기도 해 가구원 수가 달라집니다.',
+  kids: '미성년 자녀는 보통 부양가족으로 인정되어 생계비가 올라가고, 그만큼 월 변제금이 낮아질 수 있습니다. 2명 이상이면 변제기간 단축 대상이 될 수 있습니다.',
+  kids_ages: '변제기간 중 자녀가 성년이 되면 부양가족에서 빠질 수 있어 나이를 확인합니다.',
+  single_parent: '한부모가족의 부·모는 변제기간 단축 대상이 될 수 있습니다.',
+  parents: '실제로 부양하고 소득이 없는 가족이면 부양가족으로 인정될 여지가 있습니다. 가족이라고 모두 인정되지는 않습니다.',
+  parents_live: '함께 살지 않으면 송금 내역 등 부양 증빙이 필요합니다.',
+  re_has: '부동산은 청산가치에서 가장 큰 항목입니다. 시세와 담보대출 잔액을 함께 확인합니다.',
+  re_share: '공동소유면 본인 지분만큼만 재산으로 잡힙니다.',
+  deposit_type: '임차보증금은 재산으로 잡힙니다. 일부는 보호되지만 나머지는 청산가치에 들어갑니다. 월세는 추가 주거비와도 연결됩니다.',
+  deposit_owner: '배우자 명의 계약이면 원칙적으로 본인 재산에서 빠집니다.',
+  deposit_region: '보호되는 보증금 액수가 지역마다 달라서 확인합니다.',
+  jeonse_fraud: '전세사기 피해자 결정을 받으면 변제기간 단축 대상이 될 수 있습니다.',
+  car_has: '차량 시세에서 할부 잔액을 뺀 금액이 재산으로 잡힙니다. 업무용이면 그 사정도 확인합니다.',
+  car_model: '중고차 시세를 확인하는 데 씁니다.',
+  car_year: '중고차 시세를 확인하는 데 씁니다.',
+  car_disabled: '장애인용 경형자동차는 압류할 수 없는 재산이라 청산가치에서 빠집니다.',
+  cash: '예금·적금·청약통장은 모두 청산가치에 들어갑니다. 금액이 작아도 목록에 넣어야 합니다.',
+  stocks: '주식·코인 계좌 잔고도 청산가치에 들어갑니다. 금액이 작아도 목록에 넣어야 합니다.',
+  insurance: '보험은 해약했을 때 돌려받는 금액(해약환급금)이 재산으로 잡힙니다. 보장성 보험이 많으면 금액이 커질 수 있습니다.',
+  biz_assets: '시설·재고·권리금도 재산이라 청산가치에 들어갑니다.',
+  receivables: '받을 돈(채권)도 재산입니다.',
+  preferential: '신청 전에 일부 채권자에게만 갚은 돈은 편파변제로 보아 청산가치에 더해질 수 있어 미리 파악합니다.',
+  disposal: '신청 전에 재산을 빼돌린 것으로 보이면 기각되거나 그 금액이 청산가치에 더해질 수 있습니다. 정당한 사유가 있다면 미리 소명 자료를 준비합니다.',
+  sp_re: SP_WHY, sp_deposit: SP_WHY, sp_car: SP_WHY, sp_cash: SP_WHY,
+  joint: '공동명의 재산은 본인 지분만큼 재산으로 잡힙니다.',
+  sp_acq: '혼인 중 취득한 재산은 법원에 따라 쟁점이 될 수 있어 취득 시기를 확인합니다.',
+  sp_trust: '본인 돈으로 배우자 이름으로 해 둔 재산이나 배우자에게 넘긴 재산은 예외적으로 본인 재산으로 볼 수 있습니다.',
+  rent: '주거비는 기본 생계비에 포함돼 있지만, 주거비가 비싼 지역이면 추가 인정을 요청할 수 있습니다. 인정되면 매달 갚는 금액이 줄 수 있습니다.',
+  jeonse_interest: '주거비가 많이 드는 사정이면 추가 생계비로 요청할 수 있어 확인합니다.',
+  medical: '본인이나 가족이 꾸준히 치료받으면 진단서와 영수증으로 의료비 추가 인정을 요청할 수 있습니다.',
+  medical_proof: '추가 생계비는 실제 지출 자료로 소명해야 인정됩니다.',
+  edu: '자녀 교육비도 사정에 따라 추가 생계비로 검토됩니다. 인정 여부는 법원 판단입니다.',
+  other_fixed: '꼭 필요한 고정 지출인지, 증빙할 수 있는지 함께 확인합니다. 인정 여부는 법원 판단입니다.',
+  docs: '미리 챙겨두면 좋은 서류를 안내합니다. 최종 목록은 변호사 검토 후 확정된다고 말합니다.',
+  fee_done: '다음 단계(변호사 검토 → 결과 안내 → 수임 상담 → 서류 준비 → 신청)와 다음 연락 날짜를 알려 드립니다. "무조건 됩니다", "90% 없어집니다"처럼 결과를 약속하지 않습니다.',
+  final_memo: '채무 총액·월 실수령액·가구원 수·주요 재산을 소리 내어 요약해 확인받고, "아직 말씀 안 하신 빚이나 재산이 있으세요?"라고 한 번 더 묻습니다.'
+};
+
 function helpBtn(key){ return key ? `<button type="button" class="help" data-help="${key}">💬 설명</button>` : ''; }
 
 function renderQ(q){
@@ -1032,12 +1139,12 @@ function renderQ(q){
       body=`<div id="credList"></div><button type="button" class="add" id="btnAddCred">+ 채권자 추가</button>`;
       break;
   }
-  const showLabel = q.type!=='check';
-  return `<div class="q" data-q="${id}">
+  const showLabel = q.type!=='check', why = WHY[id];
+  return `<div class="q${why?' haswhy':''}" data-q="${id}"><div class="qmain">
     <div class="qhead">${showLabel?`<div class="qlabel">${esc(q.label)}${q.sub?`<br><small>${esc(q.sub)}</small>`:''}</div>`:'<div></div>'}${helpBtn(q.help)}</div>
     <div class="qbody">${body}</div>
     <div class="notes" data-notes="${id}"></div>
-  </div>`;
+  </div>${why?`<details class="qwhy" data-why><summary>💡 묻는 이유</summary><div>${esc(why)}</div></details>`:''}</div>`;
 }
 
 function renderAll(){
@@ -1052,7 +1159,12 @@ function renderAll(){
     </section>`).join('');
   $('#steps').innerHTML = STEPS.map((s,i)=>`<button type="button" data-go="${i}">${s.n}. ${esc(s.title)}</button>`).join('');
   renderCreditors();
+  syncWhy();
 }
+// 넓은 화면은 "묻는 이유"를 오른쪽에 펼쳐 두고, 휴대폰은 접어 둠 (눌러서 열기)
+const WIDE = window.matchMedia('(min-width:860px)');
+function syncWhy(){ document.querySelectorAll('[data-why]').forEach(d=>{ d.open = WIDE.matches; }); }
+if(WIDE.addEventListener) WIDE.addEventListener('change', syncWhy);
 
 function renderCreditors(){
   const box=$('#credList'); if(!box) return;

@@ -95,6 +95,13 @@ const near = (a, b) => Math.abs(a - b) < 0.01;
   await set(page, { ...base, kids: 1, marital: '이혼' }, cred);
   ok(await page.evaluate(() => v('single_parent') !== undefined || !document.querySelector('[data-q="single_parent"]').classList.contains('hidden')), '자녀 있고 이혼 → 한부모 질문 표시');
 
+  console.log('[묻는 이유 표시]');
+  ok(await page.evaluate(() => { const all = STEPS.flatMap(s => s.qs.map(q => q.id)); return Object.keys(WHY).every(k => all.includes(k)); }), '묻는 이유가 실제 질문에만 연결됨');
+  ok(await page.evaluate(() => !!document.querySelector('[data-q="debt_rough"] [data-why]')), '총 채무액 질문 옆에 묻는 이유 표시');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  ok(await page.evaluate(() => { syncWhy(); return document.querySelector('[data-why]').open; }), '넓은 화면: 펼쳐서 표시');
+  await page.setViewportSize({ width: 390, height: 844 });
+  ok(await page.evaluate(() => { syncWhy(); return !document.querySelector('[data-why]').open; }), '휴대폰: 접어서 표시');
   await page.close();
   ok(errors.length === 0, '스크립트 오류 없음' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();
