@@ -32,10 +32,10 @@ const near = (a, b) => Math.abs(a - b) < 0.01;
   ok(r.list.find(x => x.name.startsWith('신용회복')).st === 'ok', '신복위 워크아웃 검토 후보');
   ok(r.list.find(x => x.name === '개인파산').st === 'low', '개인파산 우선순위 낮음');
 
-  console.log('[사례 2: 청산가치 5,500만 → 기간 연장]');
+  console.log('[사례 2: 예금 5,500만 → 기간 연장]');
   await set({ ...base, cash: 5500 }, cred);
   r = await P();
-  ok(r.months === 38, '5,500 ÷ 146.15 → 38개월');
+  ok(r.months === 37, '(5,500 − 압류금지 185) ÷ 146.15 → 37개월');
   ok(r.primary === '개인회생', '여전히 개인회생 후보');
 
   console.log('[사례 3: 재산 > 채무]');
