@@ -84,13 +84,30 @@ const near = (a, b) => Math.abs(a - b) < 0.01;
   ok((await ev(() => docList().map(x => x[0]))).some(x => x.includes('수수료 지급명세서')), '성과급 직종 서류');
   ok((await ev(() => candidates().list.find(x => x.name === '개인회생').warn)).some(x => x.includes('외부 회생위원')), '검토 후보 경고에 표시');
 
-  console.log('[추가 생계비 한도]');
+  console.log('[추가 생계비 한도 — 2026년도 생계비검토위원회 의결]');
   await set({ ...base, region_zone: '서울', rent: 60, edu: 30, kids: 1, medical: 20, medical_proof: '있음' }, bank);
   r = await ev(() => plan().ex);
   const hh = await ev(() => Math.round(household().total));
-  ok(hh === 2 && near(r.rent, 60) && near(r.edu, 18) && near(r.medical, 20 - 9.28), '2인: 월세 60(한도 78.56 이내), 교육비 한도 18, 의료비 9.28 초과분');
+  ok(hh === 2 && near(r.rent, 60) && near(r.edu, 20) && near(r.medical, 20 - 10.5822), '2인: 월세 60(한도 98.2 이내), 교육비 1인당 20, 의료비 10.58 초과분');
+  await set({ ...base, region_zone: '서울', edu: 50, kids: 2, marital: '이혼' }, bank);
+  ok(near(await ev(() => plan().ex.edu), 40), '자녀 2명 → 교육비 한도 40만');
+  await set({ ...base, region_zone: '서울', edu: 80, kids: 1, edu_special: true, marital: '이혼' }, bank);
+  ok(near(await ev(() => plan().ex.edu), 50), '특수교육비 → 1인당 50만');
   await set({ ...base, region_zone: '그 밖의 지역', rent: 60 }, bank);
-  ok(near(await ev(() => plan().ex.rent), 15.32), '그 밖 지역 1인 월세 → 한도 15.32만');
+  ok(near(await ev(() => plan().ex.rent), 17.6762), '그 밖 지역 1인 월세 → 한도 176,762원');
+  await set({ ...base, region_zone: '서울', rent: 50, utilities: 15 }, bank);
+  r = await ev(() => plan().ex);
+  ok(near(r.rent + r.util, 58.9208) && near(r.util, 15 * 58.9208 / 65), '서울 1인 월세 50 + 공과금 15 → 주거비 한도 589,208원 안에서 인정');
+  ok(await ev(() => plan().extra) > 58 && (await ev(() => summaryHTML())).includes('공과금'), '요약에 공과금 표시');
+  await set({ ...base, income_month: 1000 }, bank);
+  ok((await notes()).some(x => x.includes('기타생계비')), '소득이 기준 중위소득 150% 초과 → 기타생계비 안내');
+  ok(!(await ev(() => { A = { ...A, income_month: 300 }; return activeNotes().some(x => x.text.includes('기타생계비')); })), '월 300 → 기타생계비 안내 없음');
+
+  console.log('[성년 자녀 부양가족 — 2026년 기준]');
+  await set({ ...base, marital: '이혼', kids: 1, adult_kids: 1 }, bank);
+  r = await ev(() => household());
+  ok(r.total === 3 && r.adultKids === 1, '미성년 1 + 만 19~20세 무소득 1 → 3인');
+  ok(!(await ev(() => plan().short.why.some(x => x.includes('자녀 2명')))), '성년 자녀는 단축 요건(미성년 2명)에 넣지 않음');
 
   console.log('[경고·보정 대비]');
   await set({ ...base, job_recent: true, pay_down: true, ins_premium: 50, recent_events: ['부동산 매각', '상속(상속재산 분할협의 포함)'] }, bank);
@@ -119,6 +136,10 @@ const near = (a, b) => Math.abs(a - b) < 0.01;
   console.log('[기준값]');
   const c = await ev(() => { const m = mergeCfg({ shortMaxDebt: 15000, shortMinRatePct: 20, smallTenant: { z1: [20000, 6000], z2: [1] } }); return [m.shortMaxDebt, m.smallTenant.z1, m.smallTenant.z2, m.vulnerableMaxDebt]; });
   ok(c[0] === undefined && c[1][1] === 6000 && c[2][1] === 4800 && c[3] === 5000, '예전 저장값 정리 / 지역표 부분 저장 / 새 기본값');
+  const old = await ev(() => { const m = mergeCfg({ housingCap: { z1: [47.87, 78.56, 100.66, 122.76] }, eduCap: 18, medicalBase: [0, 5.62, 9.28, 11.88, 14.44] }); return [m.housingCap.z1[0], m.eduCap, m.medicalBase[1], m.extraYear]; });
+  ok(near(old[0], 58.9208) && old[1] === 20 && near(old[2], 6.4619) && old[3] === 2026, '2024년 기준이 저장돼 있어도 2026년 기준으로 교체');
+  const kept = await ev(() => { const m = mergeCfg({ extraYear: 2026, eduCap: 25 }); return m.eduCap; });
+  ok(kept === 25, '2026년 기준으로 직접 고친 값은 유지');
   ok(await ev(() => { showSettings(); const has = !!document.querySelector('[data-cfg="smallTenant.z1.1"]') && !!document.querySelector('[data-cfg="housingCap.z4.3"]'); closeModal(); return has; }), '설정 화면에 새 기준값');
 
   ok(errors.length === 0, '스크립트 오류 없음' + (errors.length ? ': ' + errors.join(' | ') : ''));
